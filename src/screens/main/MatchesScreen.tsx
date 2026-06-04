@@ -1,0 +1,125 @@
+import React, { useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  ScrollView,
+  TouchableOpacity,
+  ListRenderItemInfo,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../types/app';
+import { Match } from '../../types/database';
+import { PetAvatar } from '../../components/common/PetAvatar';
+import { EmptyState } from '../../components/common/EmptyState';
+import { colors } from '../../theme/colors';
+import { rs, isTablet } from '../../hooks/useResponsive';
+import { useMatches } from '../../hooks/useMatches';
+import { usePets } from '../../hooks/usePets';
+import { formatMessageTime } from '../../utils/date';
+
+export const MatchesScreen: React.FC = () => {
+  const { t } = useTranslation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { matches, loadMatches } = useMatches();
+  const { activePet } = usePets();
+
+  useEffect(() => { loadMatches(); }, []);
+
+  const getOtherPet = (match: Match) => {
+    if (!activePet) return match.pet1 ?? match.pet2;
+    return match.pet1_id === activePet.id ? match.pet2 : match.pet1;
+  };
+
+  const newMatches = matches.filter((m) => !m.last_message_at);
+  const conversations = matches.filter((m) => !!m.last_message_at);
+
+  const openChat = (match: Match) => {
+    const other = getOtherPet(match);
+    if (!other) return;
+    navigation.navigate('Chat', {
+      matchId: match.id,
+      petName: other.name,
+      petPhoto: other.photos[0] ?? '',
+    });
+  };
+
+  if (matches.length === 0) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}><Text style={styles.title}>{t('matches.title')}</Text></View>
+        <EmptyState
+          title={t('matches.noMatches')}
+          subtitle={t('matches.noMatchesHint')}
+          actionLabel={t('matches.startDiscover')}
+          onAction={() => navigation.navigate('Discover' as never)}
+          icon={<Text style={{ fontSize: rs(48) }}>💕</Text>}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  const renderConversation = ({ item }: ListRenderItemInfo<Match>) => {
+    const other = getOtherPet(item);
+    if (!other) return null;
+    return (
+      <TouchableOpacity style={styles.convRow} onPress={() => openChat(item)} accessibilityLabel={other.name}>
+        <PetAvatar uri={other.photos[0] ?? null} name={other.name} size={56} />
+        <View style={styles.convInfo}>
+          <Text style={styles.convName}>{other.name}</Text>
+          <Text style={styles.convPreview} numberOfLines={1}>
+            {item.last_message_at ? formatMessageTime(item.last_message_at) : ''}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}><Text style={styles.title}>{t('matches.title')}</Text></View>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {newMatches.length > 0 && (
+          <View>
+            <Text style={styles.sectionTitle}>{t('matches.newMatches')}</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.newMatchList}>
+              {newMatches.map((m) => {
+                const other = getOtherPet(m);
+                if (!other) return null;
+                return (
+                  <TouchableOpacity key={m.id} onPress={() => openChat(m)} accessibilityLabel={other.name}>
+                    <PetAvatar uri={other.photos[0] ?? null} name={other.name} size={64} showName />
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
+        {conversations.length > 0 && (
+          <View>
+            <Text style={styles.sectionTitle}>{t('matches.messages')}</Text>
+            {conversations.map((item) => (
+              <View key={item.id}>{renderConversation({ item } as ListRenderItemInfo<Match>)}</View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  header: { paddingHorizontal: 20, paddingVertical: 12 },
+  title: { fontSize: rs(22), fontWeight: '800', color: colors.textPrimary },
+  sectionTitle: { fontSize: rs(15), fontWeight: '700', color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
+  newMatchList: { paddingHorizontal: 20, gap: 16, paddingBottom: 8 },
+  convRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 14 },
+  convInfo: { flex: 1 },
+  convName: { fontSize: rs(16), fontWeight: '700', color: colors.textPrimary },
+  convPreview: { fontSize: rs(13), color: colors.textSecondary, marginTop: 2 },
+});
