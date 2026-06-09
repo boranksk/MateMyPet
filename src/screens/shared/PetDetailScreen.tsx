@@ -1,19 +1,25 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import React, { useEffect, useState, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, Dimensions, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { useRoute } from '@react-navigation/native';
+import { useRoute, useNavigation } from '@react-navigation/native';
 import { RouteProp } from '@react-navigation/native';
-import { CheckCircle, X } from 'lucide-react-native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { CheckCircle } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import { Pet } from '../../types/database';
 import { getPetById } from '../../api/pets';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Badge } from '../../components/common/Badge';
+import { CompatibilityBreakdown } from '../../components/common/CompatibilityBreakdown';
+import { PersonalityBadge } from '../../components/personality/PersonalityBadge';
+import { ShareableProfileCard } from '../../components/cards/ShareableProfileCard';
+import { captureAndShareCard } from '../../utils/shareProfile';
+import { usePetStore } from '../../store/petStore';
 import { colors } from '../../theme/colors';
 import { rs, wp } from '../../hooks/useResponsive';
-import { radius } from '../../theme/spacing';
+import { radius, shadow } from '../../theme/spacing';
 import { formatAge } from '../../utils/date';
 
 type RouteType = RouteProp<RootStackParamList, 'PetDetail'>;
@@ -22,8 +28,11 @@ const { width } = Dimensions.get('window');
 export const PetDetailScreen: React.FC = () => {
   const { t } = useTranslation();
   const route = useRoute<RouteType>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const activePet = usePetStore((s) => s.activePet);
   const [pet, setPet] = useState<Pet | null>(null);
   const [loading, setLoading] = useState(true);
+  const shareCardRef = useRef<View>(null);
 
   useEffect(() => {
     getPetById(route.params.petId).then((p) => { setPet(p); setLoading(false); });
@@ -45,6 +54,9 @@ export const PetDetailScreen: React.FC = () => {
           <View style={styles.nameRow}>
             <Text style={styles.name}>{pet.name}, {age}</Text>
             {pet.is_verified && <Badge label="✓ Doğrulandı" variant="verified" />}
+            {pet.personality_type && (
+              <PersonalityBadge personalityType={pet.personality_type} size="medium" />
+            )}
           </View>
           {pet.breed && <Text style={styles.breed}>{pet.breed}</Text>}
 
@@ -81,8 +93,47 @@ export const PetDetailScreen: React.FC = () => {
               </View>
             </View>
           </View>
+
+          {/* Compatibility breakdown — only shown when viewing another pet */}
+          {activePet && activePet.id !== pet.id && (
+            <View style={styles.section}>
+              <CompatibilityBreakdown pet1={activePet} pet2={pet} />
+            </View>
+          )}
+
+          {/* Puppy Preview button — same-species pairs only */}
+          {activePet && activePet.id !== pet.id && activePet.species === pet.species && (
+            <TouchableOpacity
+              style={styles.puppyBtn}
+              onPress={() =>
+                navigation.navigate('PuppyPreview', {
+                  pet1Id: activePet.id,
+                  pet2Id: pet.id,
+                })
+              }
+              accessibilityLabel={t('puppyPreview.button')}
+              accessibilityRole="button"
+            >
+              <Text style={styles.puppyBtnText}>{t('puppyPreview.button')}</Text>
+            </TouchableOpacity>
+          )}
+
+          {/* Share profile card */}
+          <TouchableOpacity
+            style={styles.shareBtn}
+            onPress={() => captureAndShareCard(shareCardRef, pet, t)}
+            accessibilityLabel={t('share.profile')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.shareBtnText}>{t('share.button')}</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* Off-screen card used for capture — invisible to user */}
+      <View style={styles.offscreen} pointerEvents="none">
+        <ShareableProfileCard ref={shareCardRef} pet={pet} />
+      </View>
     </SafeAreaView>
   );
 };
@@ -105,4 +156,28 @@ const styles = StyleSheet.create({
   healthGood: { backgroundColor: `${colors.success}15` },
   healthBad: { backgroundColor: colors.inputBg },
   healthText: { fontSize: rs(13), color: colors.textPrimary, fontWeight: '500' },
+  puppyBtn: {
+    backgroundColor: `${colors.secondary}15`,
+    borderRadius: radius.lg,
+    paddingVertical: 16,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: `${colors.secondary}40`,
+    ...shadow.soft,
+  },
+  puppyBtnText: {
+    fontSize: rs(16),
+    fontWeight: '700',
+    color: colors.secondary,
+  },
+  shareBtn: {
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    paddingVertical: 14,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.border,
+  },
+  shareBtnText: { fontSize: rs(15), fontWeight: '700', color: colors.textPrimary },
+  offscreen: { position: 'absolute', top: -9999, left: -9999, opacity: 0 },
 });

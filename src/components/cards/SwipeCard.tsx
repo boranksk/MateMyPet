@@ -1,8 +1,8 @@
-import React from 'react';
-import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Dimensions, TouchableOpacity, Animated } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
+import ReAnimated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -15,6 +15,9 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 import { Pet } from '../../types/database';
 import { StampOverlay } from './StampOverlay';
+import { CompatibilityBadge } from '../common/CompatibilityBadge';
+import { PersonalityBadge } from '../personality/PersonalityBadge';
+import { UrgentBadge } from '../common/UrgentBadge';
 import { colors } from '../../theme/colors';
 import { shadow } from '../../theme/spacing';
 import { rs, wp, isTablet } from '../../hooks/useResponsive';
@@ -33,6 +36,8 @@ interface SwipeCardProps {
   onSuperlike: () => void;
   onTap: () => void;
   isTop: boolean;
+  distanceKm?: number | null;
+  onCompatibilityPress?: () => void;
 }
 
 export const SwipeCard: React.FC<SwipeCardProps> = ({
@@ -42,9 +47,23 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
   onSuperlike,
   onTap,
   isTop,
+  distanceKm = null,
+  onCompatibilityPress,
 }) => {
   const { t } = useTranslation();
   const translateX = useSharedValue(0);
+
+  // Urgent pulsing border
+  const urgentPulse = useRef(new Animated.Value(0.6)).current;
+  useEffect(() => {
+    if (!pet.is_urgent) return;
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(urgentPulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(urgentPulse, { toValue: 0.6, duration: 700, useNativeDriver: true }),
+      ])
+    ).start();
+  }, [pet.is_urgent]);
   const translateY = useSharedValue(0);
   const likeOpacity = useSharedValue(0);
   const nopeOpacity = useSharedValue(0);
@@ -113,7 +132,14 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
 
   return (
     <GestureDetector gesture={gesture}>
-      <Animated.View style={[styles.card, animatedStyle]}>
+      <ReAnimated.View style={[styles.card, animatedStyle]}>
+        {/* Urgent pulsing border overlay */}
+        {pet.is_urgent && (
+          <Animated.View
+            style={[styles.urgentBorder, { opacity: urgentPulse }]}
+            pointerEvents="none"
+          />
+        )}
         <TouchableOpacity activeOpacity={0.95} onPress={onTap} style={styles.touchable}>
           {photoUrl ? (
             <Image source={{ uri: photoUrl }} style={styles.photo} contentFit="cover" />
@@ -124,6 +150,27 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
             colors={['transparent', 'rgba(0,0,0,0.75)']}
             style={styles.gradient}
           />
+
+          {/* Top-left: urgent badge */}
+          {pet.is_urgent && (
+            <View style={styles.topLeftBadge}>
+              <UrgentBadge size="small" />
+            </View>
+          )}
+
+          {/* Top-right overlays: compatibility badge + personality badge */}
+          <View style={styles.topRightBadges}>
+            <CompatibilityBadge
+              targetPet={pet}
+              distanceKm={distanceKm}
+              onPress={onCompatibilityPress}
+              size={54}
+            />
+            {pet.personality_type && (
+              <PersonalityBadge personalityType={pet.personality_type} size="small" />
+            )}
+          </View>
+
           <View style={styles.info}>
             <Text style={styles.name}>
               {pet.name}, <Text style={styles.age}>{age}</Text>
@@ -145,7 +192,7 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
             />
           )}
         </TouchableOpacity>
-      </Animated.View>
+      </ReAnimated.View>
     </GestureDetector>
   );
 };
@@ -169,6 +216,27 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: '50%',
+  },
+  urgentBorder: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: '#FF4500',
+    zIndex: 20,
+  },
+  topLeftBadge: {
+    position: 'absolute',
+    top: 14,
+    left: 14,
+    zIndex: 10,
+  },
+  topRightBadges: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    alignItems: 'center',
+    gap: 8,
+    zIndex: 10,
   },
   info: { position: 'absolute', bottom: 20, left: 16, right: 16 },
   name: { fontSize: rs(26), fontWeight: '800', color: colors.white },

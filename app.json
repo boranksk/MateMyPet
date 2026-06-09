@@ -32,7 +32,7 @@
           "photosPermission": "Evcil hayvan fotoğrafları için fotoğraf galerinize erişmemize izin verin."
         }
       ],
-      "react-native-gesture-handler"
+      "expo-sharing"
     ]
   }
 }

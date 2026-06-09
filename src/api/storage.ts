@@ -82,3 +82,25 @@ export const uploadVetCertificate = async (
   const { data } = supabase.storage.from('vet-certificates').getPublicUrl(path);
   return data.publicUrl;
 };
+
+export const uploadPetStoryMedia = async (
+  ownerId: string,
+  localUri: string,
+  mediaType: 'image' | 'video'
+): Promise<string> => {
+  const base64 = await FileSystem.readAsStringAsync(localUri, {
+    encoding: FileSystem.EncodingType.Base64,
+  });
+  const ext = localUri.split('.').pop()?.toLowerCase() ?? (mediaType === 'video' ? 'mp4' : 'jpg');
+  const path = `${ownerId}/${Date.now()}.${ext}`;
+  const contentType = mediaType === 'video' ? `video/${ext}` : `image/${ext}`;
+
+  const { error } = await supabase.storage
+    .from('pet-stories')
+    .upload(path, decode(base64), { contentType });
+
+  if (error) throw error;
+
+  const { data } = supabase.storage.from('pet-stories').getPublicUrl(path);
+  return data.publicUrl;
+};

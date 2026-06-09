@@ -1,11 +1,12 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Heart, Search, User } from 'lucide-react-native';
+import { Heart, Search, User, Clapperboard } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { MainTabParamList } from '../types/app';
 import { DiscoverScreen } from '../screens/main/DiscoverScreen';
 import { MatchesScreen } from '../screens/main/MatchesScreen';
 import { ProfileScreen } from '../screens/main/ProfileScreen';
+import { StoriesScreen } from '../screens/main/StoriesScreen';
 import { colors } from '../theme/colors';
 import { isTablet } from '../hooks/useResponsive';
 
@@ -39,6 +40,15 @@ export const MainTabNavigator: React.FC = () => {
           tabBarLabel: t('discover.title'),
           tabBarIcon: ({ color, size }) => <Search size={size} color={color} />,
           tabBarAccessibilityLabel: t('discover.title'),
+        }}
+      />
+      <Tab.Screen
+        name="Stories"
+        component={StoriesScreen}
+        options={{
+          tabBarLabel: t('stories.title'),
+          tabBarIcon: ({ color, size }) => <Clapperboard size={size} color={color} />,
+          tabBarAccessibilityLabel: t('stories.title'),
         }}
       />
       <Tab.Screen

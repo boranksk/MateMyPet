@@ -35,8 +35,12 @@ export const MatchesScreen: React.FC = () => {
     return match.pet1_id === activePet.id ? match.pet2 : match.pet1;
   };
 
+  const TWO_MONTHS_AGO = Date.now() - 60 * 24 * 60 * 60 * 1000;
   const newMatches = matches.filter((m) => !m.last_message_at);
   const conversations = matches.filter((m) => !!m.last_message_at);
+  const oldMatches = matches.filter(
+    (m) => m.created_at && new Date(m.created_at).getTime() < TWO_MONTHS_AGO
+  );
 
   const openChat = (match: Match) => {
     const other = getOtherPet(match);
@@ -66,16 +70,29 @@ export const MatchesScreen: React.FC = () => {
   const renderConversation = ({ item }: ListRenderItemInfo<Match>) => {
     const other = getOtherPet(item);
     if (!other) return null;
+    const isOld = item.created_at && new Date(item.created_at).getTime() < TWO_MONTHS_AGO;
     return (
-      <TouchableOpacity style={styles.convRow} onPress={() => openChat(item)} accessibilityLabel={other.name}>
-        <PetAvatar uri={other.photos[0] ?? null} name={other.name} size={56} />
-        <View style={styles.convInfo}>
-          <Text style={styles.convName}>{other.name}</Text>
-          <Text style={styles.convPreview} numberOfLines={1}>
-            {item.last_message_at ? formatMessageTime(item.last_message_at) : ''}
-          </Text>
-        </View>
-      </TouchableOpacity>
+      <View>
+        <TouchableOpacity style={styles.convRow} onPress={() => openChat(item)} accessibilityLabel={other.name}>
+          <PetAvatar uri={other.photos[0] ?? null} name={other.name} size={56} />
+          <View style={styles.convInfo}>
+            <Text style={styles.convName}>{other.name}</Text>
+            <Text style={styles.convPreview} numberOfLines={1}>
+              {item.last_message_at ? formatMessageTime(item.last_message_at) : ''}
+            </Text>
+          </View>
+        </TouchableOpacity>
+        {isOld && (
+          <TouchableOpacity
+            style={styles.puppyNewsBtn}
+            onPress={() => navigation.navigate('CreateSuccessStory', { matchId: item.id })}
+            accessibilityLabel={t('successStories.bannerSub')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.puppyNewsText}>🐾 {t('successStories.create')}</Text>
+          </TouchableOpacity>
+        )}
+      </View>
     );
   };
 
@@ -122,4 +139,14 @@ const styles = StyleSheet.create({
   convInfo: { flex: 1 },
   convName: { fontSize: rs(16), fontWeight: '700', color: colors.textPrimary },
   convPreview: { fontSize: rs(13), color: colors.textSecondary, marginTop: 2 },
+  puppyNewsBtn: {
+    marginHorizontal: 20,
+    marginBottom: 4,
+    backgroundColor: `${colors.secondary}15`,
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    alignSelf: 'flex-start',
+  },
+  puppyNewsText: { fontSize: rs(12), fontWeight: '600', color: colors.secondary },
 });

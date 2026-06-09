@@ -53,6 +53,13 @@ export const SettingsScreen: React.FC = () => {
           <Row label={t('auth.logout')} onPress={handleLogout} danger />
           <Row label={t('auth.deleteAccount')} onPress={handleDeleteAccount} danger />
         </View>
+
+        <View style={styles.group}>
+          <View style={styles.legalSection}>
+            <Text style={styles.legalTitle}>{t('legal.title')}</Text>
+            <Text style={styles.legalText}>{t('legal.disclaimer')}</Text>
+          </View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -67,4 +74,7 @@ const styles = StyleSheet.create({
   dangerText: { color: colors.danger },
   langToggle: { paddingHorizontal: 12, paddingVertical: 6, backgroundColor: colors.inputBg, borderRadius: radius.md },
   langText: { fontSize: rs(14), fontWeight: '600', color: colors.textPrimary },
+  legalSection: { padding: 16, gap: 8 },
+  legalTitle: { fontSize: rs(13), fontWeight: '700', color: colors.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5 },
+  legalText: { fontSize: rs(12), color: colors.textMuted, lineHeight: rs(18) },
 });

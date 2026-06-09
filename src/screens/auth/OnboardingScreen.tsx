@@ -97,6 +97,9 @@ export const OnboardingScreen: React.FC = () => {
             <Text style={styles.skipText}>{t('common.skip')}</Text>
           </TouchableOpacity>
         )}
+        {activeIndex === SLIDES.length - 1 && (
+          <Text style={styles.legalText}>{t('legal.disclaimer')}</Text>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -116,4 +119,5 @@ const styles = StyleSheet.create({
   button: { width: '100%' },
   skipBtn: { alignItems: 'center', paddingVertical: 8 },
   skipText: { color: colors.textSecondary, fontSize: rs(14) },
+  legalText: { fontSize: rs(10), color: colors.textMuted, textAlign: 'center', lineHeight: rs(15), paddingHorizontal: 8 },
 });

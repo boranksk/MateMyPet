@@ -16,6 +16,16 @@ export type PersonalityTag =
   | 'gentle'
   | 'protective';
 
+export type PersonalityType =
+  | 'boldLider'
+  | 'sosyalKelebek'
+  | 'kucakAyisi'
+  | 'enerjiTopu'
+  | 'merakliKasif'
+  | 'utangacTatli'
+  | 'asilPrenses'
+  | 'sadikKoruyucu';
+
 export interface User {
   id: string;
   email: string;
@@ -47,6 +57,10 @@ export interface Pet {
   is_active: boolean;
   is_verified: boolean;
   boost_expires_at: string | null;
+  personality_type?: PersonalityType | null;
+  is_urgent?: boolean;
+  urgent_activated_at?: string | null;
+  urgent_expires_at?: string | null;
   created_at: string;
 }
 
@@ -102,6 +116,110 @@ export interface DailyLimit {
   date: string;
   swipes_used: number;
   superlikes_used: number;
+}
+
+export type StoryMediaType = 'image' | 'video';
+
+export interface PetStory {
+  id: string;
+  pet_id: string;
+  owner_id: string;
+  media_url: string;
+  media_type: StoryMediaType;
+  caption: string | null;
+  is_permanent: boolean;
+  likes_count: number;
+  views_count: number;
+  created_at: string;
+  expires_at: string | null;
+  pet?: Pet;
+  is_liked?: boolean;
+}
+
+export interface SuccessStory {
+  id: string;
+  match_id: string;
+  created_by: string;
+  title: string;
+  description: string | null;
+  photos: string[];
+  litter_count: number;
+  birth_date: string | null;
+  is_approved: boolean;
+  is_featured: boolean;
+  likes_count: number;
+  created_at: string;
+  pet1?: Pet;
+  pet2?: Pet;
+  is_liked?: boolean;
+}
+
+export interface AdoptionListing {
+  id: string;
+  user_id: string;
+  pet_name: string;
+  species: string;
+  breed: string | null;
+  age_estimate: string | null;
+  gender: string | null;
+  size: string | null;
+  photos: string[];
+  description: string;
+  city: string;
+  lat: number | null;
+  lng: number | null;
+  is_from_shelter: boolean;
+  shelter_name: string | null;
+  status: 'active' | 'adopted' | 'closed';
+  created_at: string;
+}
+
+export interface LostPet {
+  id: string;
+  user_id: string;
+  pet_id: string | null;
+  pet_name: string;
+  species: string;
+  breed: string | null;
+  description: string;
+  photos: string[];
+  last_seen_lat: number | null;
+  last_seen_lng: number | null;
+  last_seen_date: string;
+  last_seen_address: string;
+  contact_phone: string;
+  reward_amount: number | null;
+  status: 'lost' | 'found' | 'closed';
+  created_at: string;
+}
+
+export interface Contest {
+  id: string;
+  title_tr: string;
+  title_en: string;
+  description_tr: string;
+  description_en: string;
+  theme_emoji: string;
+  submission_start: string;
+  submission_end: string;
+  voting_start: string;
+  voting_end: string;
+  status: 'upcoming' | 'submissions' | 'voting' | 'ended';
+  created_at: string;
+}
+
+export interface ContestEntry {
+  id: string;
+  contest_id: string;
+  pet_id: string;
+  user_id: string;
+  photo_url: string;
+  caption: string | null;
+  votes_count: number;
+  rank: number | null;
+  created_at: string;
+  pet?: Pet;
+  has_voted?: boolean;
 }
 
 export interface Database {

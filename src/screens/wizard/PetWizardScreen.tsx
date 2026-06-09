@@ -1,18 +1,21 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Alert } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/app';
-import { PersonalityTag, PetSpecies, PetGender, PetSize } from '../../types/database';
+import { PersonalityTag, PersonalityType, PetSpecies, PetGender, PetSize } from '../../types/database';
 import { createPet } from '../../api/pets';
 import { createProfile } from '../../api/auth';
 import { uploadPetPhoto, uploadOwnerAvatar, uploadVetCertificate } from '../../api/storage';
 import { useAuthStore } from '../../store/authStore';
 import { usePetStore } from '../../store/petStore';
+import { useUIStore } from '../../store/uiStore';
+import { PERSONALITY_TYPE_INFO } from '../../utils/personality';
 import { colors } from '../../theme/colors';
 import { rs } from '../../hooks/useResponsive';
+import { radius } from '../../theme/spacing';
 import { ProgressBar } from '../../components/common/ProgressBar';
 import { Button } from '../../components/common/Button';
 import { Step1Basic } from './steps/Step1Basic';
@@ -35,6 +38,7 @@ export const PetWizardScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { supabaseUser, setProfile } = useAuthStore();
   const { setMyPets, setActivePet } = usePetStore();
+  const { pendingPersonalityType, setPendingPersonalityType } = useUIStore();
 
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -46,6 +50,17 @@ export const PetWizardScreen: React.FC = () => {
   const [health, setHealth] = useState({ isVaccinated: false, isNeutered: false, vetCertificateUri: null as string | null });
   const [ownerData, setOwnerData] = useState({ displayName: '', city: '', bio: '', avatarUri: null as string | null });
   const [ownerErrors, setOwnerErrors] = useState<Record<string, string>>({});
+  const [personalityType, setPersonalityType] = useState<PersonalityType | null>(null);
+
+  // Pick up personality test result when returning from PersonalityTestScreen
+  useFocusEffect(
+    useCallback(() => {
+      if (pendingPersonalityType) {
+        setPersonalityType(pendingPersonalityType);
+        setPendingPersonalityType(null);
+      }
+    }, [pendingPersonalityType])
+  );
 
   const validateStep1 = () => {
     const e: Record<string, string> = {};
@@ -105,6 +120,7 @@ export const PetWizardScreen: React.FC = () => {
         is_active: true,
         is_verified: false,
         boost_expires_at: null,
+        personality_type: personalityType ?? null,
       });
 
       const uploadedPhotos = await Promise.all(
@@ -149,6 +165,29 @@ export const PetWizardScreen: React.FC = () => {
 
       <View style={styles.content}>{renderStep()}</View>
 
+      {/* Personality test shortcut shown only on step 3 */}
+      {step === 3 && (
+        <TouchableOpacity
+          style={styles.personalityTestRow}
+          onPress={() =>
+            navigation.navigate('PersonalityTest', { returnToWizard: true })
+          }
+          accessibilityLabel={t('personality.takeTest')}
+          accessibilityRole="button"
+        >
+          {personalityType ? (
+            <Text style={styles.personalityTestDone}>
+              {PERSONALITY_TYPE_INFO[personalityType].emoji}{' '}
+              {t(PERSONALITY_TYPE_INFO[personalityType].nameKey)} ✓
+            </Text>
+          ) : (
+            <Text style={styles.personalityTestLink}>
+              🎯 {t('personality.takeTest')}
+            </Text>
+          )}
+        </TouchableOpacity>
+      )}
+
       <View style={styles.footer}>
         {step > 1 && (
           <Button
@@ -175,6 +214,27 @@ const styles = StyleSheet.create({
   stepLabel: { fontSize: rs(13), color: colors.textMuted, fontWeight: '500' },
   title: { fontSize: rs(22), fontWeight: '800', color: colors.textPrimary, marginBottom: 4 },
   content: { flex: 1 },
+  personalityTestRow: {
+    marginHorizontal: 20,
+    marginBottom: 4,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: `${colors.primary}10`,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: `${colors.primary}25`,
+    alignItems: 'center',
+  },
+  personalityTestLink: {
+    fontSize: rs(14),
+    fontWeight: '600',
+    color: colors.primary,
+  },
+  personalityTestDone: {
+    fontSize: rs(14),
+    fontWeight: '700',
+    color: colors.success,
+  },
   footer: { flexDirection: 'row', padding: 20, gap: 12, borderTopWidth: 1, borderTopColor: colors.border },
   backBtn: { flex: 1 },
   nextBtn: { flex: 2 },

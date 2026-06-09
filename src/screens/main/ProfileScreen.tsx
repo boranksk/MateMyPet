@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -11,16 +11,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Settings, Star, Heart, Plus, ChevronRight } from 'lucide-react-native';
+import { Settings, Star, Heart, Plus, ChevronRight, FlaskConical, Flame, Eye, Home, AlertTriangle } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
+import { Pet } from '../../types/database';
 import { Image } from 'expo-image';
 import { signOut } from '../../api/auth';
 import { useAuthStore } from '../../store/authStore';
 import { usePetStore } from '../../store/petStore';
 import { usePets } from '../../hooks/usePets';
+import { usePremium } from '../../hooks/usePremium';
 import { PetAvatar } from '../../components/common/PetAvatar';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { UrgentBadge } from '../../components/common/UrgentBadge';
+import { PersonalityBadge } from '../../components/personality/PersonalityBadge';
+import { ShareableProfileCard } from '../../components/cards/ShareableProfileCard';
+import { UrgentModeModal } from '../shared/UrgentModeModal';
+import { PERSONALITY_TYPE_INFO } from '../../utils/personality';
+import { captureAndShareCard } from '../../utils/shareProfile';
 import { colors } from '../../theme/colors';
 import { rs, isTablet } from '../../hooks/useResponsive';
 import { radius, shadow } from '../../theme/spacing';
@@ -30,8 +38,19 @@ export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { profile } = useAuthStore();
   const { activePet, myPets, setActivePet, loadMyPets } = usePets();
+  const { isPremium, showPaywall } = usePremium();
+  const shareCardRef = useRef<View>(null);
+  const [urgentPet, setUrgentPet] = useState<Pet | null>(null);
 
   useEffect(() => { loadMyPets(); }, []);
+
+  const handleUrgentToggle = (pet: Pet) => {
+    if (!isPremium) {
+      showPaywall('urgent_mode');
+      return;
+    }
+    setUrgentPet(pet);
+  };
 
   const handleLogout = async () => {
     Alert.alert(t('auth.logout'), t('auth.deleteAccountConfirm').replace('hesabınızı silmek', 'çıkış yapmak').replace('Bu işlem geri alınamaz.', ''), [
@@ -81,25 +100,89 @@ export const ProfileScreen: React.FC = () => {
         </View>
 
         {!profile?.is_premium && (
-          <Button label={t('profile.upgradeToPremium')} onPress={() => navigation.navigate('Paywall')} variant="primary" style={styles.premiumBtn} />
+          <Button label={t('profile.upgradeToPremium')} onPress={() => navigation.navigate('Paywall', {})} variant="primary" style={styles.premiumBtn} />
         )}
 
         <Text style={styles.sectionTitle}>{t('profile.myPets')}</Text>
         {myPets.map((pet) => (
-          <TouchableOpacity
-            key={pet.id}
-            style={[styles.petRow, pet.id === activePet?.id && styles.petRowActive]}
-            onPress={() => setActivePet(pet)}
-            accessibilityLabel={pet.name}
-          >
-            <PetAvatar uri={pet.photos[0] ?? null} name={pet.name} size={48} />
-            <Text style={styles.petName}>{pet.name}</Text>
-            {pet.id === activePet?.id && <Badge label="Aktif" variant="primary" />}
-            <TouchableOpacity style={styles.editBtn} onPress={() => navigation.navigate('PetWizard', { editPetId: pet.id })} accessibilityLabel={t('profile.editProfile')}>
-              <ChevronRight size={18} color={colors.textMuted} />
+          <View key={pet.id}>
+            <TouchableOpacity
+              style={[styles.petRow, pet.id === activePet?.id && styles.petRowActive, pet.is_urgent && styles.petRowUrgent]}
+              onPress={() => setActivePet(pet)}
+              accessibilityLabel={pet.name}
+            >
+              <PetAvatar uri={pet.photos[0] ?? null} name={pet.name} size={48} />
+              <View style={styles.petInfo}>
+                <Text style={styles.petName}>{pet.name}</Text>
+                {pet.personality_type && (
+                  <Text style={styles.petPersonality}>
+                    {PERSONALITY_TYPE_INFO[pet.personality_type].emoji}{' '}
+                    {t(PERSONALITY_TYPE_INFO[pet.personality_type].nameKey)}
+                  </Text>
+                )}
+                {pet.is_urgent && <UrgentBadge size="small" />}
+              </View>
+              {pet.id === activePet?.id && <Badge label="Aktif" variant="primary" />}
+              {pet.personality_type && (
+                <PersonalityBadge personalityType={pet.personality_type} size="medium" />
+              )}
+              <TouchableOpacity style={styles.editBtn} onPress={() => navigation.navigate('PetWizard', { editPetId: pet.id })} accessibilityLabel={t('profile.editProfile')}>
+                <ChevronRight size={18} color={colors.textMuted} />
+              </TouchableOpacity>
             </TouchableOpacity>
-          </TouchableOpacity>
+
+            {/* Urgent mode toggle */}
+            <TouchableOpacity
+              style={[styles.urgentToggle, pet.is_urgent && styles.urgentToggleActive]}
+              onPress={() => handleUrgentToggle(pet)}
+              accessibilityLabel={t(pet.is_urgent ? 'urgent.deactivate' : 'urgent.activate')}
+              accessibilityRole="button"
+            >
+              <Flame size={14} color={pet.is_urgent ? colors.white : '#FF4500'} />
+              <Text style={[styles.urgentToggleText, pet.is_urgent && styles.urgentToggleTextActive]}>
+                {t(pet.is_urgent ? 'urgent.deactivate' : 'urgent.activate')}
+              </Text>
+              {!isPremium && <Text style={styles.premiumTag}>👑</Text>}
+            </TouchableOpacity>
+          </View>
         ))}
+
+        {/* Who Liked You */}
+        <TouchableOpacity
+          style={styles.whoLikedBtn}
+          onPress={() => isPremium ? navigation.navigate('WhoLikedYou') : showPaywall('who_liked_you')}
+          accessibilityLabel={t('whoLikedYou.title')}
+          accessibilityRole="button"
+        >
+          <Eye size={18} color={colors.secondary} />
+          <Text style={styles.whoLikedText}>{t('whoLikedYou.title')}</Text>
+          {!isPremium && <Text style={styles.premiumTag}>👑</Text>}
+        </TouchableOpacity>
+
+        {/* Personality test button for active pet */}
+        {activePet && (
+          <TouchableOpacity
+            style={styles.personalityTestBtn}
+            onPress={() =>
+              navigation.navigate('PersonalityTest', { petId: activePet.id })
+            }
+            accessibilityLabel={t(
+              activePet.personality_type
+                ? 'personality.retakeTest'
+                : 'personality.takeTest'
+            )}
+            accessibilityRole="button"
+          >
+            <FlaskConical size={18} color={colors.primary} />
+            <Text style={styles.personalityTestText}>
+              {t(
+                activePet.personality_type
+                  ? 'personality.retakeTest'
+                  : 'personality.takeTest'
+              )}
+            </Text>
+          </TouchableOpacity>
+        )}
 
         {myPets.length < 3 && (
           <TouchableOpacity style={styles.addPetBtn} onPress={() => navigation.navigate('PetWizard', {})} accessibilityLabel={t('profile.addPet')}>
@@ -108,8 +191,89 @@ export const ProfileScreen: React.FC = () => {
           </TouchableOpacity>
         )}
 
+        {/* Adoption & Lost Pet */}
+        <View style={styles.communityRow}>
+          <TouchableOpacity
+            style={styles.communityBtn}
+            onPress={() => navigation.navigate('AdoptionListings')}
+            accessibilityLabel={t('adoption.title')}
+            accessibilityRole="button"
+          >
+            <Home size={20} color="#6C63FF" />
+            <Text style={[styles.communityBtnText, { color: '#6C63FF' }]}>{t('adoption.create')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.communityBtn, styles.lostBtn]}
+            onPress={() => navigation.navigate('LostPets')}
+            accessibilityLabel={t('lostPet.title')}
+            accessibilityRole="button"
+          >
+            <AlertTriangle size={20} color="#E53935" />
+            <Text style={[styles.communityBtnText, { color: '#E53935' }]}>{t('lostPet.create')}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Contests entry */}
+        <TouchableOpacity
+          style={[styles.successStoriesBtn, { borderWidth: 1.5, borderColor: 'rgba(255,140,0,0.3)' }]}
+          onPress={() => navigation.navigate('Contests')}
+          accessibilityLabel={t('contests.title')}
+          accessibilityRole="button"
+        >
+          <Text style={styles.successStoriesEmoji}>🏆</Text>
+          <View style={styles.successStoriesInfo}>
+            <Text style={styles.successStoriesTitle}>{t('contests.title')}</Text>
+            <Text style={styles.successStoriesSubtitle}>{t('contests.subtitle')}</Text>
+          </View>
+          <ChevronRight size={18} color={colors.textMuted} />
+        </TouchableOpacity>
+
+        {/* Success Stories entry */}
+        <TouchableOpacity
+          style={styles.successStoriesBtn}
+          onPress={() => navigation.navigate('SuccessStories')}
+          accessibilityLabel={t('successStories.title')}
+          accessibilityRole="button"
+        >
+          <Text style={styles.successStoriesEmoji}>🏆</Text>
+          <View style={styles.successStoriesInfo}>
+            <Text style={styles.successStoriesTitle}>{t('successStories.title')}</Text>
+            <Text style={styles.successStoriesSubtitle}>{t('successStories.subtitle')}</Text>
+          </View>
+          <ChevronRight size={18} color={colors.textMuted} />
+        </TouchableOpacity>
+
+        {/* Share active pet profile */}
+        {activePet && (
+          <TouchableOpacity
+            style={styles.shareProfileBtn}
+            onPress={() => captureAndShareCard(shareCardRef, activePet, t)}
+            accessibilityLabel={t('share.profile')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.shareProfileText}>{t('share.button')} {activePet.name}</Text>
+          </TouchableOpacity>
+        )}
+
         <Button label={t('auth.logout')} onPress={handleLogout} variant="ghost" style={styles.logoutBtn} textStyle={{ color: colors.danger }} />
       </ScrollView>
+
+      {/* Offscreen share card */}
+      {activePet && (
+        <View style={styles.offscreen} pointerEvents="none">
+          <ShareableProfileCard ref={shareCardRef} pet={activePet} />
+        </View>
+      )}
+
+      {/* Urgent mode modal */}
+      {urgentPet && (
+        <UrgentModeModal
+          petId={urgentPet.id}
+          isActive={!!urgentPet.is_urgent}
+          visible={!!urgentPet}
+          onClose={() => setUrgentPet(null)}
+        />
+      )}
     </SafeAreaView>
   );
 };
@@ -135,9 +299,96 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: rs(16), fontWeight: '700', color: colors.textPrimary, marginTop: 8 },
   petRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, borderRadius: radius.md, padding: 12, ...shadow.soft },
   petRowActive: { borderWidth: 2, borderColor: colors.primary },
-  petName: { flex: 1, fontSize: rs(16), fontWeight: '600', color: colors.textPrimary },
+  petInfo: { flex: 1, gap: 2 },
+  petName: { fontSize: rs(16), fontWeight: '600', color: colors.textPrimary },
+  petPersonality: { fontSize: rs(12), color: colors.textSecondary, fontWeight: '500' },
   editBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  petRowUrgent: { borderWidth: 2, borderColor: '#FF4500' },
+  urgentToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: `rgba(255,69,0,0.08)`,
+    borderRadius: radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    alignSelf: 'flex-start',
+    marginTop: -8,
+    marginLeft: 60,
+    marginBottom: 4,
+  },
+  urgentToggleActive: { backgroundColor: '#FF4500' },
+  urgentToggleText: { fontSize: rs(12), fontWeight: '600', color: '#FF4500' },
+  urgentToggleTextActive: { color: colors.white },
+  premiumTag: { fontSize: rs(12) },
+  whoLikedBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: `${colors.secondary}12`,
+    borderRadius: radius.md,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: `${colors.secondary}30`,
+  },
+  whoLikedText: { flex: 1, fontSize: rs(14), fontWeight: '600', color: colors.secondary },
+  personalityTestBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: `${colors.primary}10`,
+    borderRadius: radius.md,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: `${colors.primary}25`,
+  },
+  personalityTestText: { fontSize: rs(15), fontWeight: '600', color: colors.primary },
+  successStoriesBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.white,
+    borderRadius: radius.md,
+    padding: 14,
+    ...shadow.soft,
+  },
+  successStoriesEmoji: { fontSize: rs(24) },
+  successStoriesInfo: { flex: 1 },
+  successStoriesTitle: { fontSize: rs(15), fontWeight: '700', color: colors.textPrimary },
+  successStoriesSubtitle: { fontSize: rs(12), color: colors.textSecondary, marginTop: 1 },
+  shareProfileBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+  },
+  shareProfileText: { fontSize: rs(14), fontWeight: '600', color: colors.textSecondary },
+  offscreen: { position: 'absolute', top: -9999, left: -9999, opacity: 0 },
   addPetBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: `${colors.primary}10`, borderRadius: radius.md, padding: 14, borderWidth: 1.5, borderColor: `${colors.primary}30`, borderStyle: 'dashed' },
   addPetText: { fontSize: rs(15), fontWeight: '600', color: colors.primary },
   logoutBtn: { marginTop: 8 },
+  communityRow: { flexDirection: 'row', gap: 12 },
+  communityBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(108,99,255,0.08)',
+    borderRadius: radius.md,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: 'rgba(108,99,255,0.2)',
+  },
+  lostBtn: {
+    backgroundColor: 'rgba(229,57,53,0.08)',
+    borderColor: 'rgba(229,57,53,0.2)',
+  },
+  communityBtnText: { fontSize: rs(13), fontWeight: '700' },
 });

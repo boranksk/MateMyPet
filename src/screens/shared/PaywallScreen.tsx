@@ -1,138 +1,235 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
-import { Check, X } from 'lucide-react-native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { Check, X, Crown, Zap, Eye, Filter, Star } from 'lucide-react-native';
+import { RootStackParamList } from '../../types/app';
+import { Button } from '../../components/common/Button';
 import { colors } from '../../theme/colors';
 import { rs, isTablet } from '../../hooks/useResponsive';
 import { radius, shadow } from '../../theme/spacing';
-import { Button } from '../../components/common/Button';
 
-interface Plan {
-  id: string;
-  nameKey: string;
-  price: string;
-  features: { key: string; included: boolean }[];
-  highlighted?: boolean;
+type RouteType = RouteProp<RootStackParamList, 'Paywall'>;
+
+interface FeatureItem {
+  icon: React.ReactNode;
+  labelKey: string;
+  free: boolean;
+  premium: boolean;
 }
 
-const PLANS: Plan[] = [
-  {
-    id: 'free',
-    nameKey: 'paywall.free',
-    price: '₺0',
-    features: [
-      { key: 'paywall.swipesPerDay', included: true },
-      { key: 'paywall.superlikesPerDay', included: true },
-      { key: 'paywall.seeWhoLiked', included: false },
-      { key: 'paywall.profileBoost', included: false },
-      { key: 'paywall.verifiedBadge', included: false },
-    ],
-  },
-  {
-    id: 'premium',
-    nameKey: 'paywall.premium',
-    price: '₺49.99',
-    highlighted: true,
-    features: [
-      { key: 'paywall.unlimitedSwipes', included: true },
-      { key: 'paywall.seeWhoLiked', included: true },
-      { key: 'paywall.profileBoost', included: true },
-      { key: 'paywall.verifiedBadge', included: false },
-      { key: 'paywall.litterAnnouncements', included: false },
-    ],
-  },
-  {
-    id: 'breeder_pro',
-    nameKey: 'paywall.breederPro',
-    price: '₺99.99',
-    features: [
-      { key: 'paywall.unlimitedSwipes', included: true },
-      { key: 'paywall.seeWhoLiked', included: true },
-      { key: 'paywall.profileBoost', included: true },
-      { key: 'paywall.verifiedBadge', included: true },
-      { key: 'paywall.litterAnnouncements', included: true },
-    ],
-  },
+const FEATURES: FeatureItem[] = [
+  { icon: <Zap size={16} color={colors.primary} />, labelKey: 'paywall.unlimitedSwipes', free: false, premium: true },
+  { icon: <Star size={16} color={colors.superlike} />, labelKey: 'paywall.unlimitedSuperlikes', free: false, premium: true },
+  { icon: <Eye size={16} color={colors.secondary} />, labelKey: 'paywall.seeWhoLiked', free: false, premium: true },
+  { icon: <Filter size={16} color={colors.primary} />, labelKey: 'paywall.advancedFilters', free: false, premium: true },
+  { icon: <Crown size={16} color="#FFD700" />, labelKey: 'paywall.urgentMode', free: false, premium: true },
+];
+
+const TESTIMONIALS = [
+  { text: 'paywall.testimonial1', name: 'Ayşe K.' },
+  { text: 'paywall.testimonial2', name: 'Mehmet D.' },
 ];
 
 export const PaywallScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigation = useNavigation();
+  const route = useRoute<RouteType>();
 
-  const handlePurchase = (planId: string) => {
+  const featureKey = route.params?.featureKey;
+
+  const handlePurchase = () => {
     // TODO: RevenueCat integration
-    // RevenueCat.purchasePackage(planId)
-    console.log(`[TODO] Purchase: ${planId}`);
+    // RevenueCat.purchasePackage('premium_monthly')
+    console.log('[TODO] Purchase premium monthly');
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <TouchableOpacity style={styles.closeBtn} onPress={() => navigation.goBack()} accessibilityLabel={t('common.cancel')}>
-        <X size={24} color={colors.textPrimary} />
-      </TouchableOpacity>
+    <View style={styles.container}>
+      <LinearGradient
+        colors={[colors.primary, colors.secondary]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
 
-      <ScrollView contentContainerStyle={[styles.scroll, isTablet && styles.scrollTablet]} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>{t('paywall.title')}</Text>
-        <Text style={styles.subtitle}>Evcil hayvanın için en iyi eşleşmeyi bul</Text>
+      <SafeAreaView style={styles.safe}>
+        <TouchableOpacity
+          style={styles.closeBtn}
+          onPress={() => navigation.goBack()}
+          accessibilityLabel={t('common.cancel')}
+          accessibilityRole="button"
+        >
+          <X size={22} color={colors.white} />
+        </TouchableOpacity>
 
-        {PLANS.map((plan) => (
-          <View key={plan.id} style={[styles.planCard, plan.highlighted && styles.planHighlighted]}>
-            {plan.highlighted && <Text style={styles.popularBadge}>⭐ En Popüler</Text>}
-            <View style={styles.planHeader}>
-              <Text style={[styles.planName, plan.highlighted && styles.planNameHighlighted]}>{t(plan.nameKey)}</Text>
-              <View style={styles.priceRow}>
-                <Text style={[styles.price, plan.highlighted && styles.priceHighlighted]}>{plan.price}</Text>
-                {plan.id !== 'free' && <Text style={styles.perMonth}>{t('paywall.perMonth')}</Text>}
-              </View>
+        <ScrollView
+          contentContainerStyle={[styles.scroll, isTablet && styles.scrollTablet]}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Hero */}
+          <View style={styles.hero}>
+            <Crown size={52} color="#FFD700" />
+            <Text style={styles.heroTitle}>{t('paywall.title')}</Text>
+            <Text style={styles.heroSub}>
+              {featureKey ? t(`paywall.feature_${featureKey}`) : t('paywall.subtitle')}
+            </Text>
+          </View>
+
+          {/* Feature comparison */}
+          <View style={styles.comparisonCard}>
+            <View style={styles.compHeader}>
+              <Text style={styles.compCol}>{t('paywall.feature')}</Text>
+              <Text style={styles.compColBadge}>{t('paywall.free')}</Text>
+              <Text style={[styles.compColBadge, styles.compColPremium]}>⭐ {t('paywall.premium')}</Text>
             </View>
 
-            {plan.features.map((f) => (
-              <View key={f.key} style={styles.featureRow}>
-                {f.included
-                  ? <Check size={16} color={colors.success} />
-                  : <X size={16} color={colors.textMuted} />}
-                <Text style={[styles.featureText, !f.included && styles.featureTextOff]}>
-                  {t(f.key)}
-                </Text>
+            {FEATURES.map((f, i) => (
+              <View key={i} style={[styles.compRow, i % 2 === 0 && styles.compRowAlt]}>
+                <View style={styles.compFeature}>
+                  {f.icon}
+                  <Text style={styles.compFeatureText} numberOfLines={2}>{t(f.labelKey)}</Text>
+                </View>
+                <View style={styles.compCheck}>
+                  {f.free
+                    ? <Check size={16} color={colors.success} />
+                    : <X size={16} color={colors.textMuted} />}
+                </View>
+                <View style={styles.compCheck}>
+                  <Check size={16} color={colors.success} />
+                </View>
               </View>
             ))}
-
-            {plan.id !== 'free' && (
-              <Button
-                label={t('paywall.choosePlan')}
-                onPress={() => handlePurchase(plan.id)}
-                variant={plan.highlighted ? 'primary' : 'outline'}
-                style={styles.planBtn}
-              />
-            )}
           </View>
-        ))}
-      </ScrollView>
-    </SafeAreaView>
+
+          {/* Price */}
+          <View style={styles.priceCard}>
+            <Text style={styles.priceBadge}>{t('paywall.mostPopular')}</Text>
+            <Text style={styles.price}>₺149.99</Text>
+            <Text style={styles.perMonth}>{t('paywall.perMonth')}</Text>
+            <Text style={styles.priceNote}>{t('paywall.cancelAnytime')}</Text>
+          </View>
+
+          {/* CTA */}
+          <TouchableOpacity
+            style={styles.ctaBtn}
+            onPress={handlePurchase}
+            accessibilityLabel={t('paywall.startPremium')}
+            accessibilityRole="button"
+          >
+            <Crown size={20} color={colors.primary} />
+            <Text style={styles.ctaBtnText}>{t('paywall.startPremium')}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.dismissBtn}
+            onPress={() => navigation.goBack()}
+            accessibilityLabel={t('paywall.maybeLater')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.dismissText}>{t('paywall.maybeLater')}</Text>
+          </TouchableOpacity>
+
+          {/* Testimonials */}
+          <View style={styles.testimonials}>
+            {TESTIMONIALS.map((item, i) => (
+              <View key={i} style={styles.testimonialCard}>
+                <Text style={styles.testimonialText}>"{t(item.text)}"</Text>
+                <Text style={styles.testimonialName}>— {item.name}</Text>
+              </View>
+            ))}
+          </View>
+
+          {/* Legal disclaimer */}
+          <Text style={styles.legalDisclaimer}>{t('legal.disclaimer')}</Text>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  closeBtn: { position: 'absolute', top: 56, right: 20, zIndex: 10, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  scroll: { padding: 20, paddingTop: 60, gap: 16, paddingBottom: 40 },
-  scrollTablet: { maxWidth: 600, alignSelf: 'center', width: '100%' },
-  title: { fontSize: rs(28), fontWeight: '800', color: colors.textPrimary, textAlign: 'center' },
-  subtitle: { fontSize: rs(15), color: colors.textSecondary, textAlign: 'center' },
-  planCard: { backgroundColor: colors.white, borderRadius: radius.lg, padding: 20, gap: 12, ...shadow.soft, borderWidth: 2, borderColor: 'transparent' },
-  planHighlighted: { borderColor: colors.primary, backgroundColor: `${colors.primary}05` },
-  popularBadge: { fontSize: rs(12), fontWeight: '700', color: colors.primary },
-  planHeader: { gap: 4 },
-  planName: { fontSize: rs(20), fontWeight: '800', color: colors.textPrimary },
-  planNameHighlighted: { color: colors.primary },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
-  price: { fontSize: rs(28), fontWeight: '800', color: colors.textPrimary },
-  priceHighlighted: { color: colors.primary },
-  perMonth: { fontSize: rs(14), color: colors.textSecondary },
-  featureRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  featureText: { fontSize: rs(14), color: colors.textPrimary, flex: 1 },
-  featureTextOff: { color: colors.textMuted, textDecorationLine: 'line-through' },
-  planBtn: { marginTop: 4 },
+  container: { flex: 1 },
+  safe: { flex: 1 },
+  closeBtn: {
+    position: 'absolute',
+    top: 52,
+    right: 20,
+    zIndex: 10,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 20,
+  },
+  scroll: { paddingHorizontal: 20, paddingTop: 64, paddingBottom: 48, gap: 20 },
+  scrollTablet: { maxWidth: 560, alignSelf: 'center', width: '100%' },
+  hero: { alignItems: 'center', gap: 12, paddingVertical: 16 },
+  heroTitle: { fontSize: rs(30), fontWeight: '900', color: colors.white, textAlign: 'center' },
+  heroSub: { fontSize: rs(15), color: 'rgba(255,255,255,0.85)', textAlign: 'center', lineHeight: rs(22) },
+  comparisonCard: {
+    backgroundColor: colors.white,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    ...shadow.soft,
+  },
+  compHeader: {
+    flexDirection: 'row',
+    backgroundColor: `${colors.primary}08`,
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  compCol: { flex: 2, fontSize: rs(12), fontWeight: '700', color: colors.textSecondary },
+  compColBadge: { width: 64, fontSize: rs(12), fontWeight: '700', color: colors.textSecondary, textAlign: 'center' },
+  compColPremium: { color: colors.primary },
+  compRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12 },
+  compRowAlt: { backgroundColor: `${colors.primary}04` },
+  compFeature: { flex: 2, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  compFeatureText: { flex: 1, fontSize: rs(12), color: colors.textPrimary },
+  compCheck: { width: 64, alignItems: 'center' },
+  priceCard: {
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderRadius: radius.lg,
+    padding: 20,
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.4)',
+  },
+  priceBadge: { fontSize: rs(12), fontWeight: '700', color: '#FFD700', letterSpacing: 1 },
+  price: { fontSize: rs(42), fontWeight: '900', color: colors.white },
+  perMonth: { fontSize: rs(14), color: 'rgba(255,255,255,0.75)' },
+  priceNote: { fontSize: rs(12), color: 'rgba(255,255,255,0.6)', marginTop: 4 },
+  ctaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    backgroundColor: '#FFD700',
+    borderRadius: radius.lg,
+    paddingVertical: 18,
+  },
+  ctaBtnText: { fontSize: rs(17), fontWeight: '800', color: colors.primary },
+  dismissBtn: { alignItems: 'center', paddingVertical: 8 },
+  dismissText: { fontSize: rs(14), color: 'rgba(255,255,255,0.7)' },
+  testimonials: { gap: 12 },
+  testimonialCard: {
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: radius.md,
+    padding: 14,
+    gap: 6,
+  },
+  testimonialText: { fontSize: rs(13), color: colors.white, fontStyle: 'italic', lineHeight: rs(19) },
+  testimonialName: { fontSize: rs(12), color: 'rgba(255,255,255,0.7)', fontWeight: '600' },
+  legalDisclaimer: { fontSize: rs(10), color: 'rgba(255,255,255,0.45)', textAlign: 'center', lineHeight: rs(15) },
 });

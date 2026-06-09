@@ -84,7 +84,42 @@ export const getDiscoverPets = async (
     query = query.eq('is_verified', true);
   }
 
-  const { data, error } = await query.limit(30);
+  // Urgent (in-heat) pets appear first; secondary sort by created_at
+  const { data, error } = await query
+    .order('is_urgent', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(30);
+
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as Pet[];
+};
+
+export const activateUrgentMode = async (petId: string): Promise<void> => {
+  const now = new Date();
+  const expires = new Date(now);
+  expires.setDate(expires.getDate() + 14);
+
+  const { error } = await supabase
+    .from('pets')
+    .update({
+      is_urgent: true,
+      urgent_activated_at: now.toISOString(),
+      urgent_expires_at: expires.toISOString(),
+    })
+    .eq('id', petId);
+
+  if (error) throw error;
+};
+
+export const deactivateUrgentMode = async (petId: string): Promise<void> => {
+  const { error } = await supabase
+    .from('pets')
+    .update({
+      is_urgent: false,
+      urgent_activated_at: null,
+      urgent_expires_at: null,
+    })
+    .eq('id', petId);
+
+  if (error) throw error;
 };

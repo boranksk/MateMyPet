@@ -40,3 +40,16 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Supabase
+supabase/.env
+supabase/.temp/
+
+# Editor
+.vscode/
+.idea/
+
+# Misc
+tmp/
+temp/
+coverage/

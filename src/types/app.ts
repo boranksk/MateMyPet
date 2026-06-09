@@ -10,8 +10,25 @@ export type RootStackParamList = {
   PetDetail: { petId: string };
   Chat: { matchId: string; petName: string; petPhoto: string };
   MeetupProposal: { matchId: string };
-  Paywall: undefined;
+  Paywall: { featureKey?: string };
   Settings: undefined;
+  WhoLikedYou: undefined;
+  UrgentMode: { petId: string };
+  AdoptionListings: undefined;
+  CreateAdoption: undefined;
+  AdoptionDetail: { listingId: string };
+  LostPets: undefined;
+  CreateLostPet: undefined;
+  LostPetDetail: { lostPetId: string };
+  ReportSighting: { lostPetId: string };
+  Contests: undefined;
+  ContestDetail: { contestId: string };
+  SubmitEntry: { contestId: string };
+  PersonalityTest: { petId?: string; returnToWizard?: boolean };
+  PuppyPreview: { pet1Id: string; pet2Id: string };
+  SuccessStories: undefined;
+  CreateSuccessStory: { matchId?: string };
+  CreateStory: undefined;
 };
 
 export type AuthStackParamList = {
@@ -21,6 +38,7 @@ export type AuthStackParamList = {
 
 export type MainTabParamList = {
   Discover: undefined;
+  Stories: undefined;
   Matches: undefined;
   Profile: undefined;
 };
