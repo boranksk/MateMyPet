@@ -14,26 +14,33 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { AuthStackParamList } from '../../types/app';
 import { signUp } from '../../api/auth';
 import { colors } from '../../theme/colors';
 import { rs, isTablet } from '../../hooks/useResponsive';
 import { radius } from '../../theme/spacing';
 import { Button } from '../../components/common/Button';
-import { isValidEmail, isValidPassword } from '../../utils/validation';
+import { isValidEmail, isValidPassword, passwordRules } from '../../utils/validation';
 
 export const SignupScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string; confirmPassword?: string }>({});
+
+  const rules = passwordRules(password);
 
   const validate = (): boolean => {
     const e: typeof errors = {};
     if (!isValidEmail(email)) e.email = t('auth.invalidEmail');
     if (!isValidPassword(password)) e.password = t('auth.passwordTooShort');
+    if (confirmPassword !== password) e.confirmPassword = t('auth.passwordMismatch');
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -42,9 +49,15 @@ export const SignupScreen: React.FC = () => {
     if (!validate()) return;
     setLoading(true);
     try {
-      await signUp(email.trim(), password);
-    } catch {
-      Alert.alert(t('common.error'), t('auth.signupError'));
+      const trimmedEmail = email.trim();
+      await signUp(trimmedEmail, password);
+      navigation.navigate('VerifyEmail', { email: trimmedEmail });
+    } catch (err) {
+      if (err instanceof Error && err.message === 'EMAIL_ALREADY_REGISTERED') {
+        setErrors((prev) => ({ ...prev, email: t('auth.emailAlreadyRegistered') }));
+      } else {
+        Alert.alert(t('common.error'), t('auth.signupError'));
+      }
     } finally {
       setLoading(false);
     }
@@ -66,7 +79,10 @@ export const SignupScreen: React.FC = () => {
               <TextInput
                 style={[styles.input, errors.email ? styles.inputError : null]}
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(v) => {
+                  setEmail(v);
+                  if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
+                }}
                 placeholder={t('auth.emailPlaceholder')}
                 placeholderTextColor={colors.textMuted}
                 autoCapitalize="none"
@@ -79,17 +95,75 @@ export const SignupScreen: React.FC = () => {
 
             <View style={styles.field}>
               <Text style={styles.label}>{t('auth.password')}</Text>
-              <TextInput
-                style={[styles.input, errors.password ? styles.inputError : null]}
-                value={password}
-                onChangeText={setPassword}
-                placeholder={t('auth.passwordPlaceholder')}
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry
-                autoComplete="new-password"
-                accessibilityLabel={t('auth.password')}
-              />
+              <View style={styles.passwordRow}>
+                <TextInput
+                  style={[styles.input, styles.passwordInput, errors.password ? styles.inputError : null]}
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder={t('auth.passwordPlaceholder')}
+                  placeholderTextColor={colors.textMuted}
+                  secureTextEntry={!showPassword}
+                  autoComplete="new-password"
+                  accessibilityLabel={t('auth.password')}
+                />
+                <TouchableOpacity
+                  style={styles.eyeButton}
+                  onPress={() => setShowPassword((v) => !v)}
+                  accessibilityLabel={t('auth.password')}
+                >
+                  {showPassword ? (
+                    <EyeOff size={20} color={colors.textSecondary} />
+                  ) : (
+                    <Eye size={20} color={colors.textSecondary} />
+                  )}
+                </TouchableOpacity>
+              </View>
               {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
+
+              {password.length > 0 && (
+                <View style={styles.rulesBox}>
+                  <Text style={[styles.ruleText, rules.length && styles.ruleTextOk]}>
+                    {rules.length ? '✓' : '•'} {t('auth.ruleLength')}
+                  </Text>
+                  <Text style={[styles.ruleText, rules.lowercase && styles.ruleTextOk]}>
+                    {rules.lowercase ? '✓' : '•'} {t('auth.ruleLowercase')}
+                  </Text>
+                  <Text style={[styles.ruleText, rules.uppercase && styles.ruleTextOk]}>
+                    {rules.uppercase ? '✓' : '•'} {t('auth.ruleUppercase')}
+                  </Text>
+                  <Text style={[styles.ruleText, rules.digit && styles.ruleTextOk]}>
+                    {rules.digit ? '✓' : '•'} {t('auth.ruleDigit')}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>{t('auth.confirmPassword')}</Text>
+              <View style={styles.passwordRow}>
+                <TextInput
+                  style={[styles.input, styles.passwordInput, errors.confirmPassword ? styles.inputError : null]}
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  placeholder={t('auth.confirmPasswordPlaceholder')}
+                  placeholderTextColor={colors.textMuted}
+                  secureTextEntry={!showConfirmPassword}
+                  autoComplete="new-password"
+                  accessibilityLabel={t('auth.confirmPassword')}
+                />
+                <TouchableOpacity
+                  style={styles.eyeButton}
+                  onPress={() => setShowConfirmPassword((v) => !v)}
+                  accessibilityLabel={t('auth.confirmPassword')}
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff size={20} color={colors.textSecondary} />
+                  ) : (
+                    <Eye size={20} color={colors.textSecondary} />
+                  )}
+                </TouchableOpacity>
+              </View>
+              {errors.confirmPassword && <Text style={styles.errorText}>{errors.confirmPassword}</Text>}
             </View>
 
             <Button label={t('auth.signup')} onPress={handleSignup} loading={loading} style={styles.signupBtn} />
@@ -129,8 +203,20 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     backgroundColor: colors.white,
   },
+  passwordRow: { flexDirection: 'row', alignItems: 'center' },
+  passwordInput: { flex: 1, paddingRight: 48 },
+  eyeButton: {
+    position: 'absolute',
+    right: 14,
+    height: 52,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   inputError: { borderColor: colors.danger },
   errorText: { fontSize: rs(12), color: colors.danger },
+  rulesBox: { gap: 2, marginTop: 2 },
+  ruleText: { fontSize: rs(12), color: colors.textMuted },
+  ruleTextOk: { color: colors.success },
   signupBtn: { marginTop: 8 },
   loginRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 8 },
   loginText: { color: colors.textSecondary, fontSize: rs(14) },

@@ -32,7 +32,8 @@
           "photosPermission": "Evcil hayvan fotoğrafları için fotoğraf galerinize erişmemize izin verin."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "@react-native-community/datetimepicker"
     ]
   }
 }

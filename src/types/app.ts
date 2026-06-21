@@ -34,6 +34,7 @@ export type RootStackParamList = {
 export type AuthStackParamList = {
   Login: undefined;
   Signup: undefined;
+  VerifyEmail: { email: string };
 };
 
 export type MainTabParamList = {

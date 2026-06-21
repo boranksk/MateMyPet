@@ -31,3 +31,12 @@ export const formatMessageDate = (isoDate: string, t: (key: string) => string): 
 
 export const isSameDay = (a: string, b: string): boolean =>
   new Date(a).toDateString() === new Date(b).toDateString();
+
+export const formatDate = (isoDate: string, language: string): string => {
+  const date = new Date(isoDate);
+  return date.toLocaleDateString(language === 'tr' ? 'tr-TR' : 'en-US', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+};

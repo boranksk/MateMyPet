@@ -4,7 +4,23 @@ import { User } from '../types/database';
 export const signUp = async (email: string, password: string) => {
   const { data, error } = await supabase.auth.signUp({ email, password });
   if (error) throw error;
+  // Supabase returns an empty identities array when the email already
+  // belongs to a confirmed account (no error, to avoid email enumeration).
+  if (data.user && data.user.identities && data.user.identities.length === 0) {
+    throw new Error('EMAIL_ALREADY_REGISTERED');
+  }
   return data;
+};
+
+export const verifySignupCode = async (email: string, code: string) => {
+  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: 'signup' });
+  if (error) throw error;
+  return data;
+};
+
+export const resendSignupCode = async (email: string) => {
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  if (error) throw error;
 };
 
 export const signIn = async (email: string, password: string) => {
