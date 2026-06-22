@@ -26,9 +26,34 @@ export const MatchesScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { matches, loadMatches } = useMatches();
-  const { activePet } = usePets();
+  const { activePet, myPets } = usePets();
 
   useEffect(() => { loadMatches(); }, []);
+
+  const reviewPet = myPets.find((p) => p.moderation_status === 'pending' || p.moderation_status === 'rejected');
+
+  const renderSystemRow = () => {
+    if (!reviewPet) return null;
+    const isRejected = reviewPet.moderation_status === 'rejected';
+    return (
+      <TouchableOpacity
+        style={styles.systemRow}
+        onPress={() => navigation.navigate('ModerationStatus', { petId: reviewPet.id })}
+        accessibilityLabel={t('moderation.teamName')}
+        accessibilityRole="button"
+      >
+        <View style={[styles.systemAvatar, isRejected && styles.systemAvatarRejected]}>
+          <Text style={styles.systemAvatarEmoji}>🐾</Text>
+        </View>
+        <View style={styles.convInfo}>
+          <Text style={styles.convName}>{t('moderation.teamName')}</Text>
+          <Text style={styles.convPreview} numberOfLines={1}>
+            {t(isRejected ? 'moderation.systemPreviewRejected' : 'moderation.systemPreviewPending')}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   const getOtherPet = (match: Match) => {
     if (!activePet) return match.pet1 ?? match.pet2;
@@ -56,6 +81,7 @@ export const MatchesScreen: React.FC = () => {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}><Text style={styles.title}>{t('matches.title')}</Text></View>
+        {renderSystemRow()}
         <EmptyState
           title={t('matches.noMatches')}
           subtitle={t('matches.noMatchesHint')}
@@ -100,6 +126,7 @@ export const MatchesScreen: React.FC = () => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}><Text style={styles.title}>{t('matches.title')}</Text></View>
       <ScrollView showsVerticalScrollIndicator={false}>
+        {renderSystemRow()}
         {newMatches.length > 0 && (
           <View>
             <Text style={styles.sectionTitle}>{t('matches.newMatches')}</Text>
@@ -136,6 +163,10 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: rs(15), fontWeight: '700', color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   newMatchList: { paddingHorizontal: 20, gap: 16, paddingBottom: 8 },
   convRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 14 },
+  systemRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 14 },
+  systemAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: `${colors.secondary}20`, alignItems: 'center', justifyContent: 'center' },
+  systemAvatarRejected: { backgroundColor: `${colors.danger}20` },
+  systemAvatarEmoji: { fontSize: rs(26) },
   convInfo: { flex: 1 },
   convName: { fontSize: rs(16), fontWeight: '700', color: colors.textPrimary },
   convPreview: { fontSize: rs(13), color: colors.textSecondary, marginTop: 2 },

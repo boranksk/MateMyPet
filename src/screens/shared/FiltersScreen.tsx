@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Switch, ScrollView } from 're
 import { useTranslation } from 'react-i18next';
 import { usePetStore } from '../../store/petStore';
 import { SwipeFilters } from '../../types/app';
+import { getSpeciesDef } from '../../data/species';
 import { colors } from '../../theme/colors';
 import { rs } from '../../hooks/useResponsive';
 import { radius } from '../../theme/spacing';
@@ -12,20 +13,16 @@ interface FiltersScreenProps {
   onApply: () => void;
 }
 
-const SPECIES_OPTIONS = ['dog', 'cat', 'rabbit', 'bird', 'other'];
 const SIZE_OPTIONS = ['small', 'medium', 'large'];
+const DISTANCE_OPTIONS = [10, 25, 50, 100, 250];
 
 export const FiltersScreen: React.FC<FiltersScreenProps> = ({ onApply }) => {
   const { t } = useTranslation();
-  const { filters, setFilters, resetFilters } = usePetStore();
+  const { activePet, filters, setFilters, resetFilters } = usePetStore();
   const [local, setLocal] = useState<SwipeFilters>({ ...filters });
 
-  const toggleSpecies = (s: string) => {
-    setLocal((prev) => ({
-      ...prev,
-      species: prev.species.includes(s) ? prev.species.filter((x) => x !== s) : [...prev.species, s],
-    }));
-  };
+  const speciesDef = activePet ? getSpeciesDef(activePet.species) : undefined;
+  const breedOptions = speciesDef && speciesDef.crossbreedable ? speciesDef.breeds : [];
 
   const toggleSize = (s: string) => {
     setLocal((prev) => ({
@@ -41,7 +38,7 @@ export const FiltersScreen: React.FC<FiltersScreenProps> = ({ onApply }) => {
 
   const handleReset = () => {
     resetFilters();
-    setLocal({ species: [], gender: null, minAge: 0, maxAge: 15, maxDistance: 50, sizes: [], verifiedOnly: false });
+    setLocal({ breed: null, gender: null, minAge: 0, maxAge: 15, maxDistance: 50, sizes: [], verifiedOnly: false });
   };
 
   return (
@@ -49,23 +46,36 @@ export const FiltersScreen: React.FC<FiltersScreenProps> = ({ onApply }) => {
       <Text style={styles.title}>{t('filters.title')}</Text>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>{t('filters.species')}</Text>
-          <View style={styles.chips}>
-            {SPECIES_OPTIONS.map((s) => (
+        {breedOptions.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>{t('filters.breed')}</Text>
+            <View style={styles.chips}>
               <TouchableOpacity
-                key={s}
-                style={[styles.chip, local.species.includes(s) && styles.chipActive]}
-                onPress={() => toggleSpecies(s)}
-                accessibilityLabel={t(`wizard.${s}`)}
+                style={[styles.chip, local.breed === null && styles.chipActive]}
+                onPress={() => setLocal((p) => ({ ...p, breed: null }))}
+                accessibilityLabel={t('filters.anyBreed')}
               >
-                <Text style={[styles.chipText, local.species.includes(s) && styles.chipTextActive]}>
-                  {t(`wizard.${s}`)}
+                <Text style={[styles.chipText, local.breed === null && styles.chipTextActive]}>
+                  {t('filters.anyBreed')}
                 </Text>
               </TouchableOpacity>
-            ))}
+              {breedOptions.map((b) => (
+                <TouchableOpacity
+                  key={b}
+                  style={[styles.chip, local.breed === b && styles.chipActive]}
+                  onPress={() => setLocal((p) => ({ ...p, breed: b }))}
+                  accessibilityLabel={t(`wizard.breeds.${b}`)}
+                >
+                  <Text style={[styles.chipText, local.breed === b && styles.chipTextActive]}>
+                    {t(`wizard.breeds.${b}`)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
-        </View>
+        ) : speciesDef && !speciesDef.crossbreedable ? (
+          <Text style={styles.lockedHint}>{t('filters.breedLockedHint')}</Text>
+        ) : null}
 
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>{t('filters.gender')}</Text>
@@ -103,6 +113,24 @@ export const FiltersScreen: React.FC<FiltersScreenProps> = ({ onApply }) => {
           </View>
         </View>
 
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>{t('filters.maxDistance')}</Text>
+          <View style={styles.chips}>
+            {DISTANCE_OPTIONS.map((d) => (
+              <TouchableOpacity
+                key={d}
+                style={[styles.chip, local.maxDistance === d && styles.chipActive]}
+                onPress={() => setLocal((p) => ({ ...p, maxDistance: d }))}
+                accessibilityLabel={`${d} km`}
+              >
+                <Text style={[styles.chipText, local.maxDistance === d && styles.chipTextActive]}>
+                  {d} km
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
         <View style={styles.toggleRow}>
           <Text style={styles.sectionLabel}>{t('filters.verifiedOnly')}</Text>
           <Switch
@@ -129,6 +157,7 @@ const styles = StyleSheet.create({
   scroll: { gap: 20, paddingBottom: 20 },
   section: { gap: 10 },
   sectionLabel: { fontSize: rs(14), fontWeight: '700', color: colors.textSecondary },
+  lockedHint: { fontSize: rs(12), color: colors.textMuted, fontStyle: 'italic' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 16,

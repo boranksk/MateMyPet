@@ -39,7 +39,7 @@ const CARD_HEIGHT = CARD_WIDTH * 1.35;
 export const DiscoverScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { discoverPets, loadDiscoverPets } = usePets();
+  const { activePet, discoverPets, loadDiscoverPets } = usePets();
   const { swipe } = useSwipe();
   const { isSwipeLimitReached } = useDailyLimits();
   const { isFiltersOpen, setFiltersOpen } = useUIStore();
@@ -74,6 +74,26 @@ export const DiscoverScreen: React.FC = () => {
 
   const renderMatchContent = () => {
     if (loading) return <LoadingSpinner fullscreen />;
+    if (activePet && activePet.moderation_status === 'pending') {
+      return (
+        <EmptyState
+          title={t('moderation.pendingTitle')}
+          subtitle={t('moderation.pendingHint')}
+          icon={<Text style={{ fontSize: rs(48) }}>⏳</Text>}
+        />
+      );
+    }
+    if (activePet && activePet.moderation_status === 'rejected') {
+      return (
+        <EmptyState
+          title={t('moderation.rejectedTitle')}
+          subtitle={t('moderation.rejectedHint')}
+          actionLabel={t('moderation.viewReason')}
+          onAction={() => navigation.navigate('ModerationStatus', { petId: activePet.id })}
+          icon={<Text style={{ fontSize: rs(48) }}>🚫</Text>}
+        />
+      );
+    }
     if (isSwipeLimitReached) {
       return (
         <EmptyState

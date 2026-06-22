@@ -8,6 +8,7 @@ import { radius } from '../../../theme/spacing';
 
 const ALL_TAGS: PersonalityTag[] = [
   'playful', 'calm', 'energetic', 'shy', 'social', 'stubborn', 'gentle', 'protective',
+  'talkative', 'explorer', 'attentionSeeker', 'princess', 'king', 'curious', 'naughty',
 ];
 
 const MAX_TAGS = 5;

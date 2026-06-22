@@ -1,10 +1,13 @@
 import React from 'react';
+import { View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/app';
 import { useAuth } from '../hooks/useAuth';
 import { usePets } from '../hooks/usePets';
 import { SplashScreen } from '../screens/auth/SplashScreen';
 import { OnboardingScreen } from '../screens/auth/OnboardingScreen';
+import { BannedScreen } from '../screens/auth/BannedScreen';
 import { AuthNavigator } from './AuthNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
 import { PetWizardScreen } from '../screens/wizard/PetWizardScreen';
@@ -31,14 +34,21 @@ import { LostPetDetailScreen } from '../screens/shared/LostPetDetailScreen';
 import { ContestsScreen } from '../screens/shared/ContestsScreen';
 import { ContestDetailScreen } from '../screens/shared/ContestDetailScreen';
 import { SubmitEntryScreen } from '../screens/shared/SubmitEntryScreen';
+import { ModerationStatusScreen } from '../screens/shared/ModerationStatusScreen';
+import { AdminReviewScreen } from '../screens/shared/AdminReviewScreen';
+import { AdminUsersScreen } from '../screens/shared/AdminUsersScreen';
+import { ChangeLocationScreen } from '../screens/shared/ChangeLocationScreen';
 import { colors } from '../theme/colors';
+import { useTranslation } from 'react-i18next';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
+  const { t } = useTranslation();
   const { session, profile, isInitialized } = useAuth();
 
   if (!isInitialized) return <SplashScreen />;
+  if (profile?.is_banned) return <BannedScreen />;
 
   const isAuthenticated = !!session;
   const hasProfile = !!profile;
@@ -78,6 +88,15 @@ export const RootNavigator: React.FC = () => {
           />
           <Stack.Screen name="Paywall" component={PaywallScreen} options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: true, title: '', headerTintColor: colors.textPrimary }} />
+          <Stack.Screen name="Filters" options={{ presentation: 'modal', headerShown: false }}>
+            {({ navigation: nav }) => (
+              <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+                <View style={{ flex: 1, padding: 20 }}>
+                  <FiltersScreen onApply={() => nav.goBack()} />
+                </View>
+              </SafeAreaView>
+            )}
+          </Stack.Screen>
           <Stack.Screen
             name="PersonalityTest"
             component={PersonalityTestScreen}
@@ -123,6 +142,30 @@ export const RootNavigator: React.FC = () => {
           <Stack.Screen name="Contests" component={ContestsScreen} options={{ headerShown: false }} />
           <Stack.Screen name="ContestDetail" component={ContestDetailScreen} options={{ headerShown: false }} />
           <Stack.Screen name="SubmitEntry" component={SubmitEntryScreen} options={{ headerShown: false }} />
+          <Stack.Screen
+            name="ModerationStatus"
+            component={ModerationStatusScreen}
+            options={{ headerShown: true, title: t('moderation.teamName'), headerTintColor: colors.textPrimary }}
+          />
+          <Stack.Screen
+            name="ChangeLocation"
+            component={ChangeLocationScreen}
+            options={{ presentation: 'modal', headerShown: false }}
+          />
+          {profile?.is_admin && (
+            <>
+              <Stack.Screen
+                name="AdminReview"
+                component={AdminReviewScreen}
+                options={{ headerShown: true, title: t('moderation.adminReviewTitle'), headerTintColor: colors.textPrimary }}
+              />
+              <Stack.Screen
+                name="AdminUsers"
+                component={AdminUsersScreen}
+                options={{ headerShown: true, title: t('moderation.adminUsersTitle'), headerTintColor: colors.textPrimary }}
+              />
+            </>
+          )}
         </>
       )}
     </Stack.Navigator>

@@ -66,6 +66,41 @@ export const PERSONALITY_TYPE_INFO: Record<PersonalityType, PersonalityTypeInfo>
     descKey: 'personality.sadikKoruyucuDesc',
     traitsKey: 'personality.sadikKoruyucuTraits',
   },
+  merakliGozlemci: {
+    type: 'merakliGozlemci',
+    emoji: '🔎',
+    nameKey: 'personality.merakliGozlemci',
+    descKey: 'personality.merakliGozlemciDesc',
+    traitsKey: 'personality.merakliGozlemciTraits',
+  },
+  kesifci: {
+    type: 'kesifci',
+    emoji: '🧭',
+    nameKey: 'personality.kesifci',
+    descKey: 'personality.kesifciDesc',
+    traitsKey: 'personality.kesifciTraits',
+  },
+  yaramazMaceraci: {
+    type: 'yaramazMaceraci',
+    emoji: '🦝',
+    nameKey: 'personality.yaramazMaceraci',
+    descKey: 'personality.yaramazMaceraciDesc',
+    traitsKey: 'personality.yaramazMaceraciTraits',
+  },
+  ilgiOdagi: {
+    type: 'ilgiOdagi',
+    emoji: '🌟',
+    nameKey: 'personality.ilgiOdagi',
+    descKey: 'personality.ilgiOdagiDesc',
+    traitsKey: 'personality.ilgiOdagiTraits',
+  },
+  konuskan: {
+    type: 'konuskan',
+    emoji: '🗣️',
+    nameKey: 'personality.konuskan',
+    descKey: 'personality.konuskanDesc',
+    traitsKey: 'personality.konuskanTraits',
+  },
 };
 
 // answers: array of 8 selected option keys ('a' | 'b' | 'c' | 'd')
@@ -79,6 +114,11 @@ export const calculatePersonalityType = (answers: string[]): PersonalityType => 
     utangacTatli: 0,
     asilPrenses: 0,
     sadikKoruyucu: 0,
+    merakliGozlemci: 0,
+    kesifci: 0,
+    yaramazMaceraci: 0,
+    ilgiOdagi: 0,
+    konuskan: 0,
   };
 
   answers.forEach((answerKey, questionIndex) => {

@@ -87,6 +87,10 @@ export const PetDetailScreen: React.FC = () => {
                 <CheckCircle size={16} color={pet.is_vaccinated ? colors.success : colors.textMuted} />
                 <Text style={styles.healthText}>{t('petDetail.vaccinated')}</Text>
               </View>
+              <View style={[styles.healthItem, pet.is_dewormed ? styles.healthGood : styles.healthBad]}>
+                <CheckCircle size={16} color={pet.is_dewormed ? colors.success : colors.textMuted} />
+                <Text style={styles.healthText}>{t('petDetail.dewormed')}</Text>
+              </View>
               <View style={[styles.healthItem, pet.is_neutered ? styles.healthGood : styles.healthBad]}>
                 <CheckCircle size={16} color={pet.is_neutered ? colors.success : colors.textMuted} />
                 <Text style={styles.healthText}>{t('petDetail.neutered')}</Text>
@@ -151,7 +155,7 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, backgroundColor: `${colors.primary}15` },
   tagText: { fontSize: rs(13), color: colors.primary, fontWeight: '600' },
-  healthRow: { flexDirection: 'row', gap: 12 },
+  healthRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   healthItem: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md },
   healthGood: { backgroundColor: `${colors.success}15` },
   healthBad: { backgroundColor: colors.inputBg },

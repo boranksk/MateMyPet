@@ -85,3 +85,28 @@ export const deleteAccount = async () => {
   );
   if (error) throw error;
 };
+
+export const getAllUsers = async (): Promise<User[]> => {
+  const { data, error } = await supabase
+    .from('users')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+};
+
+export const banUser = async (userId: string, reason: string): Promise<void> => {
+  const { error } = await supabase
+    .from('users')
+    .update({ is_banned: true, ban_reason: reason })
+    .eq('id', userId);
+  if (error) throw error;
+};
+
+export const unbanUser = async (userId: string): Promise<void> => {
+  const { error } = await supabase
+    .from('users')
+    .update({ is_banned: false, ban_reason: null })
+    .eq('id', userId);
+  if (error) throw error;
+};

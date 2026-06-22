@@ -29,6 +29,11 @@ export type RootStackParamList = {
   SuccessStories: undefined;
   CreateSuccessStory: { matchId?: string };
   CreateStory: undefined;
+  ModerationStatus: { petId: string };
+  AdminReview: undefined;
+  AdminUsers: undefined;
+  ChangeLocation: undefined;
+  Filters: undefined;
 };
 
 export type AuthStackParamList = {
@@ -54,7 +59,8 @@ export type MainTabScreenProps<T extends keyof MainTabParamList> =
   BottomTabScreenProps<MainTabParamList, T>;
 
 export interface SwipeFilters {
-  species: string[];
+  /** Only used for crossbreedable species (e.g. find only British cats). Null = any breed. */
+  breed: string | null;
   gender: string | null;
   minAge: number;
   maxAge: number;
@@ -64,7 +70,7 @@ export interface SwipeFilters {
 }
 
 export const DEFAULT_FILTERS: SwipeFilters = {
-  species: [],
+  breed: null,
   gender: null,
   minAge: 0,
   maxAge: 15,

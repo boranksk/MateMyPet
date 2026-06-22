@@ -6,6 +6,7 @@ export const getLostPets = async (species?: string): Promise<LostPet[]> => {
     .from('lost_pets')
     .select('*')
     .eq('status', 'lost')
+    .eq('moderation_status', 'approved')
     .order('created_at', { ascending: false })
     .limit(30);
 
@@ -65,5 +66,31 @@ export const updateLostPetStatus = async (
     .update({ status })
     .eq('id', id);
 
+  if (error) throw error;
+};
+
+export const getPendingLostPets = async (): Promise<LostPet[]> => {
+  const { data, error } = await supabase
+    .from('lost_pets')
+    .select('*')
+    .eq('moderation_status', 'pending')
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as LostPet[];
+};
+
+export const approveLostPet = async (id: string): Promise<void> => {
+  const { error } = await supabase
+    .from('lost_pets')
+    .update({ moderation_status: 'approved', rejection_reason: null, reviewed_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw error;
+};
+
+export const rejectLostPet = async (id: string, reason: string): Promise<void> => {
+  const { error } = await supabase
+    .from('lost_pets')
+    .update({ moderation_status: 'rejected', rejection_reason: reason, reviewed_at: new Date().toISOString() })
+    .eq('id', id);
   if (error) throw error;
 };

@@ -1,5 +1,6 @@
 import { Pet, PersonalityTag, PetSize } from '../types/database';
 import { calculateAge } from './date';
+import { getSpeciesDef } from '../data/species';
 
 export interface CompatibilityBreakdownResult {
   breed: number;
@@ -126,7 +127,15 @@ export const calculateCompatibility = (
   pet2: Pet,
   distanceKm: number | null = null
 ): CompatibilityResult => {
-  if (pet1.species !== pet2.species) {
+  const speciesDef = getSpeciesDef(pet1.species);
+  // Different species can never produce offspring. For "umbrella" categories
+  // (e.g. Lizard covering Gecko/Iguana/Bearded Dragon), the breed field is
+  // actually a distinct species too, so it's checked the same way.
+  const isCompatibleGroup =
+    pet1.species === pet2.species &&
+    (speciesDef?.crossbreedable !== false || pet1.breed === pet2.breed);
+
+  if (!isCompatibleGroup) {
     return {
       total: 0,
       breakdown: { breed: 0, age: 0, size: 0, health: 0, personality: 0, distance: 0 },

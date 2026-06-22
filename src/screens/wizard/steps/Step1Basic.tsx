@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Calendar } from 'lucide-react-native';
 import { PetSpecies, PetGender, PetSize } from '../../../types/database';
+import { PRIMARY_SPECIES, SECONDARY_SPECIES, getSpeciesDef } from '../../../data/species';
 import { colors } from '../../../theme/colors';
 import { rs } from '../../../hooks/useResponsive';
 import { radius } from '../../../theme/spacing';
@@ -25,13 +26,6 @@ interface Step1Props {
   errors: Partial<Record<keyof WizardData, string>>;
 }
 
-const SPECIES: { value: PetSpecies; key: string }[] = [
-  { value: 'dog', key: 'wizard.dog' },
-  { value: 'cat', key: 'wizard.cat' },
-  { value: 'rabbit', key: 'wizard.rabbit' },
-  { value: 'bird', key: 'wizard.bird' },
-  { value: 'other', key: 'wizard.other' },
-];
 const GENDERS: { value: PetGender; key: string }[] = [
   { value: 'male', key: 'wizard.male' },
   { value: 'female', key: 'wizard.female' },
@@ -50,6 +44,25 @@ export const Step1Basic: React.FC<Step1Props> = ({ data, onChange, errors }) => 
   const { t, i18n } = useTranslation();
   const [showPicker, setShowPicker] = useState(false);
   const [tempDate, setTempDate] = useState<Date>(data.dob ? new Date(data.dob) : DEFAULT_DATE);
+  const [showMoreSpecies, setShowMoreSpecies] = useState(
+    () => !!data.species && SECONDARY_SPECIES.some((s) => s.key === data.species)
+  );
+
+  const speciesDef = data.species ? getSpeciesDef(data.species) : undefined;
+  const breedOptions = speciesDef && speciesDef.breeds.length > 0 ? speciesDef.breeds : [];
+  const [customBreed, setCustomBreed] = useState(
+    () => !!data.breed && breedOptions.length > 0 && !breedOptions.includes(data.breed)
+  );
+
+  const selectSpecies = (value: PetSpecies) => {
+    setCustomBreed(false);
+    onChange({ species: value, breed: '' });
+  };
+
+  const selectOtherBreed = () => {
+    if (!customBreed) onChange({ breed: '' });
+    setCustomBreed(true);
+  };
 
   const openPicker = () => {
     setTempDate(data.dob ? new Date(data.dob) : DEFAULT_DATE);
@@ -85,32 +98,103 @@ export const Step1Basic: React.FC<Step1Props> = ({ data, onChange, errors }) => 
       <View style={styles.field}>
         <Text style={styles.label}>{t('wizard.species')} *</Text>
         <View style={styles.chips}>
-          {SPECIES.map((s) => (
+          {PRIMARY_SPECIES.map((s) => (
             <TouchableOpacity
-              key={s.value}
-              style={[styles.chip, data.species === s.value && styles.chipActive]}
-              onPress={() => onChange({ species: s.value })}
-              accessibilityLabel={t(s.key)}
+              key={s.key}
+              style={[styles.chip, data.species === s.key && styles.chipActive]}
+              onPress={() => selectSpecies(s.key)}
+              accessibilityLabel={t(`wizard.${s.key}`)}
             >
-              <Text style={[styles.chipText, data.species === s.value && styles.chipTextActive]}>
-                {t(s.key)}
+              <Text style={[styles.chipText, data.species === s.key && styles.chipTextActive]}>
+                {t(`wizard.${s.key}`)}
               </Text>
             </TouchableOpacity>
           ))}
+          <TouchableOpacity
+            style={[styles.chip, showMoreSpecies && styles.chipActive]}
+            onPress={() => setShowMoreSpecies((v) => !v)}
+            accessibilityLabel={t('wizard.moreSpeciesButton')}
+          >
+            <Text style={[styles.chipText, showMoreSpecies && styles.chipTextActive]}>
+              {t('wizard.moreSpeciesButton')}
+            </Text>
+          </TouchableOpacity>
         </View>
+
+        {showMoreSpecies && (
+          <View style={styles.secondaryList}>
+            {SECONDARY_SPECIES.map((s) => (
+              <TouchableOpacity
+                key={s.key}
+                style={[styles.secondaryRow, data.species === s.key && styles.secondaryRowActive]}
+                onPress={() => selectSpecies(s.key)}
+                accessibilityLabel={t(`wizard.${s.key}`)}
+              >
+                <Text style={[styles.secondaryRowText, data.species === s.key && styles.secondaryRowTextActive]}>
+                  {t(`wizard.${s.key}`)}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
         {errors.species && <Text style={styles.errorText}>{errors.species}</Text>}
       </View>
 
       <View style={styles.field}>
-        <Text style={styles.label}>{t('wizard.breed')}</Text>
-        <TextInput
-          style={styles.input}
-          value={data.breed}
-          onChangeText={(v) => onChange({ breed: v })}
-          placeholder={t('wizard.breedPlaceholder')}
-          placeholderTextColor={colors.textMuted}
-          accessibilityLabel={t('wizard.breed')}
-        />
+        <Text style={styles.label}>
+          {t('wizard.breed')}
+          {speciesDef && !speciesDef.crossbreedable ? ' *' : ''}
+        </Text>
+        {breedOptions.length > 0 ? (
+          <>
+            <View style={styles.chips}>
+              {breedOptions.map((b) => (
+                <TouchableOpacity
+                  key={b}
+                  style={[styles.chip, !customBreed && data.breed === b && styles.chipActive]}
+                  onPress={() => {
+                    setCustomBreed(false);
+                    onChange({ breed: b });
+                  }}
+                  accessibilityLabel={t(`wizard.breeds.${b}`)}
+                >
+                  <Text style={[styles.chipText, !customBreed && data.breed === b && styles.chipTextActive]}>
+                    {t(`wizard.breeds.${b}`)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity
+                style={[styles.chip, customBreed && styles.chipActive]}
+                onPress={selectOtherBreed}
+                accessibilityLabel={t('wizard.breeds.other')}
+              >
+                <Text style={[styles.chipText, customBreed && styles.chipTextActive]}>
+                  {t('wizard.breeds.other')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {customBreed && (
+              <TextInput
+                style={[styles.input, styles.customBreedInput]}
+                value={data.breed}
+                onChangeText={(v) => onChange({ breed: v })}
+                placeholder={t('wizard.breedPlaceholder')}
+                placeholderTextColor={colors.textMuted}
+                accessibilityLabel={t('wizard.breed')}
+              />
+            )}
+          </>
+        ) : (
+          <TextInput
+            style={styles.input}
+            value={data.breed}
+            onChangeText={(v) => onChange({ breed: v })}
+            placeholder={t('wizard.breedPlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            accessibilityLabel={t('wizard.breed')}
+          />
+        )}
+        {errors.breed && <Text style={styles.errorText}>{errors.breed}</Text>}
       </View>
 
       <View style={styles.field}>
@@ -219,6 +303,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   inputError: { borderColor: colors.danger },
+  customBreedInput: { marginTop: 8 },
   errorText: { fontSize: rs(12), color: colors.danger },
   dateInput: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dateText: { fontSize: rs(15), color: colors.textPrimary },
@@ -239,4 +324,16 @@ const styles = StyleSheet.create({
   chipActive: { borderColor: colors.primary, backgroundColor: `${colors.primary}15` },
   chipText: { fontSize: rs(14), color: colors.textSecondary, fontWeight: '500' },
   chipTextActive: { color: colors.primary, fontWeight: '700' },
+  secondaryList: { gap: 8, marginTop: 12 },
+  secondaryRow: {
+    padding: 12,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+    gap: 4,
+  },
+  secondaryRowActive: { borderColor: colors.primary, backgroundColor: `${colors.primary}15` },
+  secondaryRowText: { fontSize: rs(14), color: colors.textSecondary, fontWeight: '600' },
+  secondaryRowTextActive: { color: colors.primary, fontWeight: '700' },
 });

@@ -4,9 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { X } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import { PersonalityTag, PersonalityType, PetSpecies, PetGender, PetSize } from '../../types/database';
 import { createPet } from '../../api/pets';
+import { getSpeciesDef } from '../../data/species';
 import { createProfile } from '../../api/auth';
 import { uploadPetPhoto, uploadOwnerAvatar, uploadVetCertificate } from '../../api/storage';
 import { useAuthStore } from '../../store/authStore';
@@ -15,7 +17,7 @@ import { useUIStore } from '../../store/uiStore';
 import { PERSONALITY_TYPE_INFO } from '../../utils/personality';
 import { colors } from '../../theme/colors';
 import { rs } from '../../hooks/useResponsive';
-import { radius } from '../../theme/spacing';
+import { radius, shadow } from '../../theme/spacing';
 import { ProgressBar } from '../../components/common/ProgressBar';
 import { Button } from '../../components/common/Button';
 import { Step1Basic } from './steps/Step1Basic';
@@ -47,7 +49,14 @@ export const PetWizardScreen: React.FC = () => {
   const [step1Errors, setStep1Errors] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<string[]>([]);
   const [tags, setTags] = useState<PersonalityTag[]>([]);
-  const [health, setHealth] = useState({ isVaccinated: false, isNeutered: false, vetCertificateUri: null as string | null });
+  const [health, setHealth] = useState({
+    vaccineKarma: false,
+    vaccineKuduz: false,
+    vaccineLosemi: false,
+    isDewormed: false,
+    isNeutered: false,
+    vetCertificateUri: null as string | null,
+  });
   const [ownerData, setOwnerData] = useState({ displayName: '', city: '', bio: '', avatarUri: null as string | null });
   const [ownerErrors, setOwnerErrors] = useState<Record<string, string>>({});
   const [personalityType, setPersonalityType] = useState<PersonalityType | null>(null);
@@ -68,6 +77,9 @@ export const PetWizardScreen: React.FC = () => {
     if (!step1.species) e.species = t('common.required');
     if (!step1.gender) e.gender = t('common.required');
     if (!step1.size) e.size = t('common.required');
+    if (step1.species && getSpeciesDef(step1.species)?.crossbreedable === false && !step1.breed) {
+      e.breed = t('common.required');
+    }
     setStep1Errors(e);
     return Object.keys(e).length === 0;
   };
@@ -113,7 +125,11 @@ export const PetWizardScreen: React.FC = () => {
         size: step1.size as PetSize,
         bio: ownerData.bio || null,
         personality_tags: tags,
-        is_vaccinated: health.isVaccinated,
+        is_vaccinated: health.vaccineKarma && health.vaccineKuduz && health.vaccineLosemi,
+        vaccine_karma: health.vaccineKarma,
+        vaccine_kuduz: health.vaccineKuduz,
+        vaccine_losemi: health.vaccineLosemi,
+        is_dewormed: health.isDewormed,
         is_neutered: health.isNeutered,
         vet_certificate_url: null,
         photos: [],
@@ -158,6 +174,16 @@ export const PetWizardScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
+        {navigation.canGoBack() && (
+          <TouchableOpacity
+            style={styles.closeBtn}
+            onPress={() => navigation.goBack()}
+            accessibilityLabel={t('common.cancel')}
+            accessibilityRole="button"
+          >
+            <X size={22} color={colors.textMuted} />
+          </TouchableOpacity>
+        )}
         <Text style={styles.stepLabel}>{t('wizard.step')} {step} {t('wizard.of')} {TOTAL_STEPS}</Text>
         <Text style={styles.title}>{t(STEP_TITLES[step - 1])}</Text>
         <ProgressBar current={step} total={TOTAL_STEPS} />
@@ -211,29 +237,29 @@ export const PetWizardScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: { paddingTop: 16, paddingHorizontal: 20, gap: 8, paddingBottom: 16 },
+  closeBtn: { position: 'absolute', top: 16, right: 20, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
   stepLabel: { fontSize: rs(13), color: colors.textMuted, fontWeight: '500' },
   title: { fontSize: rs(22), fontWeight: '800', color: colors.textPrimary, marginBottom: 4 },
   content: { flex: 1 },
   personalityTestRow: {
     marginHorizontal: 20,
     marginBottom: 4,
-    paddingVertical: 12,
+    paddingVertical: 14,
     paddingHorizontal: 16,
-    backgroundColor: `${colors.primary}10`,
+    backgroundColor: colors.primary,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: `${colors.primary}25`,
     alignItems: 'center',
+    ...shadow.soft,
   },
   personalityTestLink: {
-    fontSize: rs(14),
-    fontWeight: '600',
-    color: colors.primary,
+    fontSize: rs(15),
+    fontWeight: '700',
+    color: colors.white,
   },
   personalityTestDone: {
-    fontSize: rs(14),
+    fontSize: rs(15),
     fontWeight: '700',
-    color: colors.success,
+    color: colors.white,
   },
   footer: { flexDirection: 'row', padding: 20, gap: 12, borderTopWidth: 1, borderTopColor: colors.border },
   backBtn: { flex: 1 },

@@ -6,6 +6,7 @@ export const getAdoptionListings = async (species?: string): Promise<AdoptionLis
     .from('adoption_listings')
     .select('*')
     .eq('status', 'active')
+    .eq('moderation_status', 'approved')
     .order('created_at', { ascending: false })
     .limit(30);
 
@@ -65,6 +66,32 @@ export const updateAdoptionStatus = async (
     .update({ status })
     .eq('id', id);
 
+  if (error) throw error;
+};
+
+export const getPendingAdoptionListings = async (): Promise<AdoptionListing[]> => {
+  const { data, error } = await supabase
+    .from('adoption_listings')
+    .select('*')
+    .eq('moderation_status', 'pending')
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as AdoptionListing[];
+};
+
+export const approveAdoptionListing = async (id: string): Promise<void> => {
+  const { error } = await supabase
+    .from('adoption_listings')
+    .update({ moderation_status: 'approved', rejection_reason: null, reviewed_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw error;
+};
+
+export const rejectAdoptionListing = async (id: string, reason: string): Promise<void> => {
+  const { error } = await supabase
+    .from('adoption_listings')
+    .update({ moderation_status: 'rejected', rejection_reason: reason, reviewed_at: new Date().toISOString() })
+    .eq('id', id);
   if (error) throw error;
 };
 

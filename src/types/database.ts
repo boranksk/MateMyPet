@@ -1,10 +1,34 @@
-export type PetSpecies = 'dog' | 'cat' | 'rabbit' | 'bird' | 'other';
+export type PetSpecies =
+  | 'dog'
+  | 'cat'
+  | 'rabbit'
+  | 'hamster'
+  | 'budgie'
+  | 'parrot'
+  | 'guinea_pig'
+  | 'pigeon'
+  | 'turtle'
+  | 'lizard'
+  | 'snake'
+  | 'amphibian'
+  | 'arthropod'
+  | 'poultry'
+  | 'songbird'
+  | 'rat'
+  | 'ferret'
+  | 'horse'
+  | 'farm_animal'
+  | 'aquarium_fish'
+  | 'shrimp_snail'
+  | 'bird'
+  | 'other';
 export type PetGender = 'male' | 'female';
 export type PetSize = 'small' | 'medium' | 'large';
 export type SwipeDirection = 'like' | 'pass' | 'superlike';
 export type MessageType = 'text' | 'image' | 'meetup';
 export type MeetupStatus = 'pending' | 'accepted' | 'declined' | 'done';
 export type PremiumTier = 'free' | 'premium' | 'breeder_pro';
+export type ModerationStatus = 'pending' | 'approved' | 'rejected';
 
 export type PersonalityTag =
   | 'playful'
@@ -14,7 +38,14 @@ export type PersonalityTag =
   | 'social'
   | 'stubborn'
   | 'gentle'
-  | 'protective';
+  | 'protective'
+  | 'talkative'
+  | 'explorer'
+  | 'attentionSeeker'
+  | 'princess'
+  | 'king'
+  | 'curious'
+  | 'naughty';
 
 export type PersonalityType =
   | 'boldLider'
@@ -24,7 +55,12 @@ export type PersonalityType =
   | 'merakliKasif'
   | 'utangacTatli'
   | 'asilPrenses'
-  | 'sadikKoruyucu';
+  | 'sadikKoruyucu'
+  | 'merakliGozlemci'
+  | 'kesifci'
+  | 'yaramazMaceraci'
+  | 'ilgiOdagi'
+  | 'konuskan';
 
 export interface User {
   id: string;
@@ -36,6 +72,10 @@ export interface User {
   lng: number | null;
   is_premium: boolean;
   premium_tier: PremiumTier;
+  is_admin?: boolean;
+  is_location_override?: boolean;
+  is_banned?: boolean;
+  ban_reason?: string | null;
   created_at: string;
 }
 
@@ -51,6 +91,10 @@ export interface Pet {
   bio: string | null;
   personality_tags: PersonalityTag[];
   is_vaccinated: boolean;
+  vaccine_karma?: boolean;
+  vaccine_kuduz?: boolean;
+  vaccine_losemi?: boolean;
+  is_dewormed?: boolean;
   is_neutered: boolean;
   vet_certificate_url: string | null;
   photos: string[];
@@ -61,6 +105,11 @@ export interface Pet {
   is_urgent?: boolean;
   urgent_activated_at?: string | null;
   urgent_expires_at?: string | null;
+  moderation_status?: ModerationStatus;
+  rejection_reason?: string | null;
+  reviewed_at?: string | null;
+  /** Computed client-side from the owner's location, not a DB column. */
+  distance_km?: number | null;
   created_at: string;
 }
 
@@ -171,6 +220,9 @@ export interface AdoptionListing {
   is_from_shelter: boolean;
   shelter_name: string | null;
   status: 'active' | 'adopted' | 'closed';
+  moderation_status?: ModerationStatus;
+  rejection_reason?: string | null;
+  reviewed_at?: string | null;
   created_at: string;
 }
 
@@ -190,6 +242,9 @@ export interface LostPet {
   contact_phone: string;
   reward_amount: number | null;
   status: 'lost' | 'found' | 'closed';
+  moderation_status?: ModerationStatus;
+  rejection_reason?: string | null;
+  reviewed_at?: string | null;
   created_at: string;
 }
 

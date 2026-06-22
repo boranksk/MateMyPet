@@ -51,6 +51,7 @@ export const SwipeCardStack: React.FC<SwipeCardStackProps> = ({
               <SwipeCard
                 pet={pet}
                 isTop={isTop}
+                distanceKm={pet.distance_km}
                 onSwipeLeft={() => onSwipeLeft(pet)}
                 onSwipeRight={() => onSwipeRight(pet)}
                 onSuperlike={() => onSuperlike(pet)}

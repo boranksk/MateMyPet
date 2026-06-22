@@ -5,7 +5,7 @@ import { rs } from '../../hooks/useResponsive';
 
 interface BadgeProps {
   label: string;
-  variant?: 'primary' | 'secondary' | 'success' | 'verified' | 'premium';
+  variant?: 'primary' | 'secondary' | 'success' | 'verified' | 'premium' | 'danger' | 'warning';
 }
 
 export const Badge: React.FC<BadgeProps> = ({ label, variant = 'primary' }) => (
@@ -21,10 +21,14 @@ const styles = StyleSheet.create({
   success: { backgroundColor: `${colors.success}20` },
   verified: { backgroundColor: `${colors.secondary}30` },
   premium: { backgroundColor: '#FFD70030' },
+  danger: { backgroundColor: `${colors.danger}20` },
+  warning: { backgroundColor: '#FFA50020' },
   text: { fontSize: rs(12), fontWeight: '600' },
   primaryText: { color: colors.primary },
   secondaryText: { color: colors.secondary },
   successText: { color: colors.success },
   verifiedText: { color: colors.secondary },
   premiumText: { color: '#B8860B' },
+  dangerText: { color: colors.danger },
+  warningText: { color: '#FF8C00' },
 });

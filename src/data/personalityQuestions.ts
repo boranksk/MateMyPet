@@ -93,6 +93,66 @@ export const PERSONALITY_QUESTIONS: Question[] = [
       { key: 'd', i18nKey: 'personality.q8d', votes: ['sosyalKelebek', 'enerjiTopu'] },
     ],
   },
+  {
+    id: 'q9',
+    i18nKey: 'personality.q9',
+    options: [
+      { key: 'a', i18nKey: 'personality.q9a', votes: ['kesifci'] },
+      { key: 'b', i18nKey: 'personality.q9b', votes: ['merakliGozlemci'] },
+      { key: 'c', i18nKey: 'personality.q9c', votes: ['asilPrenses'] },
+      { key: 'd', i18nKey: 'personality.q9d', votes: ['ilgiOdagi'] },
+    ],
+  },
+  {
+    id: 'q10',
+    i18nKey: 'personality.q10',
+    options: [
+      { key: 'a', i18nKey: 'personality.q10a', votes: ['yaramazMaceraci'] },
+      { key: 'b', i18nKey: 'personality.q10b', votes: ['kucakAyisi'] },
+      { key: 'c', i18nKey: 'personality.q10c', votes: ['konuskan'] },
+      { key: 'd', i18nKey: 'personality.q10d', votes: ['merakliGozlemci'] },
+    ],
+  },
+  {
+    id: 'q11',
+    i18nKey: 'personality.q11',
+    options: [
+      { key: 'a', i18nKey: 'personality.q11a', votes: ['konuskan'] },
+      { key: 'b', i18nKey: 'personality.q11b', votes: ['sadikKoruyucu'] },
+      { key: 'c', i18nKey: 'personality.q11c', votes: ['kesifci'] },
+      { key: 'd', i18nKey: 'personality.q11d', votes: ['yaramazMaceraci'] },
+    ],
+  },
+  {
+    id: 'q12',
+    i18nKey: 'personality.q12',
+    options: [
+      { key: 'a', i18nKey: 'personality.q12a', votes: ['ilgiOdagi'] },
+      { key: 'b', i18nKey: 'personality.q12b', votes: ['merakliGozlemci'] },
+      { key: 'c', i18nKey: 'personality.q12c', votes: ['utangacTatli'] },
+      { key: 'd', i18nKey: 'personality.q12d', votes: ['konuskan'] },
+    ],
+  },
+  {
+    id: 'q13',
+    i18nKey: 'personality.q13',
+    options: [
+      { key: 'a', i18nKey: 'personality.q13a', votes: ['kesifci'] },
+      { key: 'b', i18nKey: 'personality.q13b', votes: ['yaramazMaceraci'] },
+      { key: 'c', i18nKey: 'personality.q13c', votes: ['ilgiOdagi'] },
+      { key: 'd', i18nKey: 'personality.q13d', votes: ['merakliGozlemci'] },
+    ],
+  },
+  {
+    id: 'q14',
+    i18nKey: 'personality.q14',
+    options: [
+      { key: 'a', i18nKey: 'personality.q14a', votes: ['konuskan'] },
+      { key: 'b', i18nKey: 'personality.q14b', votes: ['sadikKoruyucu'] },
+      { key: 'c', i18nKey: 'personality.q14c', votes: ['ilgiOdagi'] },
+      { key: 'd', i18nKey: 'personality.q14d', votes: ['utangacTatli'] },
+    ],
+  },
 ];
 
 export const ALL_PERSONALITY_TYPES: PersonalityType[] = [
@@ -104,4 +164,9 @@ export const ALL_PERSONALITY_TYPES: PersonalityType[] = [
   'utangacTatli',
   'asilPrenses',
   'sadikKoruyucu',
+  'merakliGozlemci',
+  'kesifci',
+  'yaramazMaceraci',
+  'ilgiOdagi',
+  'konuskan',
 ];

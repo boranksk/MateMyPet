@@ -4,7 +4,7 @@ import { usePetStore } from '../store/petStore';
 import { useAuthStore } from '../store/authStore';
 
 export const usePets = () => {
-  const { supabaseUser } = useAuthStore();
+  const { supabaseUser, profile } = useAuthStore();
   const { activePet, myPets, discoverPets, filters, setActivePet, setMyPets, setDiscoverPets } =
     usePetStore();
 
@@ -19,9 +19,10 @@ export const usePets = () => {
 
   const loadDiscoverPets = useCallback(async () => {
     if (!activePet || !supabaseUser) return;
-    const pets = await getDiscoverPets(activePet.id, supabaseUser.id, filters);
+    const myLocation = profile ? { lat: profile.lat, lng: profile.lng } : null;
+    const pets = await getDiscoverPets(activePet, filters, myLocation);
     setDiscoverPets(pets);
-  }, [activePet, supabaseUser, filters]);
+  }, [activePet, supabaseUser, filters, profile]);
 
   return { activePet, myPets, discoverPets, loadMyPets, loadDiscoverPets, setActivePet };
 };

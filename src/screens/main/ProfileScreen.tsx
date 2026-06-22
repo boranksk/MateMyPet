@@ -131,6 +131,23 @@ export const ProfileScreen: React.FC = () => {
               </TouchableOpacity>
             </TouchableOpacity>
 
+            {pet.moderation_status === 'pending' && (
+              <View style={styles.moderationRow}>
+                <Badge label={t('moderation.pendingBadge')} variant="warning" />
+              </View>
+            )}
+            {pet.moderation_status === 'rejected' && (
+              <TouchableOpacity
+                style={styles.moderationRow}
+                onPress={() => navigation.navigate('ModerationStatus', { petId: pet.id })}
+                accessibilityLabel={t('moderation.rejectedBadge')}
+                accessibilityRole="button"
+              >
+                <Badge label={t('moderation.rejectedBadge')} variant="danger" />
+                <Text style={styles.moderationLink}>{t('moderation.viewReason')}</Text>
+              </TouchableOpacity>
+            )}
+
             {/* Urgent mode toggle */}
             <TouchableOpacity
               style={[styles.urgentToggle, pet.is_urgent && styles.urgentToggleActive]}
@@ -304,6 +321,8 @@ const styles = StyleSheet.create({
   petPersonality: { fontSize: rs(12), color: colors.textSecondary, fontWeight: '500' },
   editBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   petRowUrgent: { borderWidth: 2, borderColor: '#FF4500' },
+  moderationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -8, marginLeft: 60, marginBottom: 4 },
+  moderationLink: { fontSize: rs(12), fontWeight: '600', color: colors.danger, textDecorationLine: 'underline' },
   urgentToggle: {
     flexDirection: 'row',
     alignItems: 'center',

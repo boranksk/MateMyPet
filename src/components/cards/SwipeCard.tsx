@@ -22,6 +22,7 @@ import { colors } from '../../theme/colors';
 import { shadow } from '../../theme/spacing';
 import { rs, wp, isTablet } from '../../hooks/useResponsive';
 import { formatAge } from '../../utils/date';
+import { formatDistance } from '../../utils/distance';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = Math.min(wp(85), 520);
@@ -176,6 +177,7 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
               {pet.name}, <Text style={styles.age}>{age}</Text>
             </Text>
             {pet.breed && <Text style={styles.breed}>{pet.breed}</Text>}
+            {distanceKm != null && <Text style={styles.distance}>📍 {formatDistance(distanceKm)}</Text>}
             <View style={styles.tags}>
               {tags.map((tag) => (
                 <View key={tag} style={styles.tag}>
@@ -242,6 +244,7 @@ const styles = StyleSheet.create({
   name: { fontSize: rs(26), fontWeight: '800', color: colors.white },
   age: { fontSize: rs(22), fontWeight: '600' },
   breed: { fontSize: rs(15), color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  distance: { fontSize: rs(13), color: 'rgba(255,255,255,0.85)', marginTop: 2 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   tag: {
     backgroundColor: 'rgba(255,255,255,0.25)',
