@@ -55,7 +55,7 @@ Tinder/Bumble tarzı bir evcil hayvan eşleştirme uygulaması. Evcil hayvan sah
 
 - **Platform:** React Native + Expo SDK 56
 - **Dil:** TypeScript strict mode (zero `any`)
-- **Çalışma dizini:** `C:\Users\Boran\Projects\MateMyPet`
+- **Çalışma dizini:** `C:\Users\Boran\MateMyPet`
 - **Supabase Proje URL:** `https://bmmzznpsxrkjpnbytzjh.supabase.co`
 - **Env dosyası:** `.env` → `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`
 
@@ -105,6 +105,9 @@ src/
 │   │   ├── VoteButton.tsx          # Animasyonlu oy butonu (compact/full)
 │   │   └── Leaderboard.tsx         # 🥇🥈🥉 sıralama tablosu
 │   └── personality/  # PersonalityBadge
+├── data/
+│   ├── species.ts               # SPECIES_LIST taksonomisi (bkz. Tür/Irk Taksonomisi bölümü)
+│   └── personalityQuestions.ts  # Karakter testi soruları (13 arketip)
 ├── hooks/
 │   ├── useAuth, usePets, useSwipe, useMatches, useMessages
 │   ├── useLocation, useResponsive, useDailyLimits
@@ -116,6 +119,7 @@ src/
 ├── navigation/    # RootNavigator, AuthNavigator, MainTabNavigator
 ├── screens/
 │   ├── auth/      # SplashScreen, OnboardingScreen, LoginScreen, SignupScreen
+│   │   └── BannedScreen.tsx     # Banlanan kullanıcıya gösterilen kilit ekranı
 │   ├── main/      # DiscoverScreen, MatchesScreen, ChatScreen, ProfileScreen
 │   ├── shared/
 │   │   ├── PetDetailScreen, FiltersScreen, PaywallScreen, SettingsScreen
@@ -132,22 +136,30 @@ src/
 │   │   ├── ReportSightingModal     # "Gördüm" bildirimi modal
 │   │   ├── ContestsScreen          # Yarışma listesi
 │   │   ├── ContestDetailScreen     # Yarışma detayı + oy verme
-│   │   └── SubmitEntryScreen       # Yarışmaya katılım formu
+│   │   ├── SubmitEntryScreen       # Yarışmaya katılım formu
+│   │   ├── ModerationStatusScreen  # Pet onay/red durumu (red nedeni sistem mesajı gibi)
+│   │   ├── AdminReviewScreen       # Admin: bekleyen pet/ilan onayı (foto galerisi)
+│   │   ├── AdminUsersScreen        # Admin: kullanıcı ban/suspend
+│   │   └── ChangeLocationScreen    # Premium: konum pasaportu (manuel konum değişimi)
 │   └── wizard/    # PetWizardScreen + steps/ (Step1Basic–Step5Owner)
 ├── store/
 │   ├── authStore, petStore, matchStore, uiStore
 │   └── premiumStore.ts      # isPremium, tier ('none'|'premium'|'breeder_pro')
 ├── theme/         # colors.ts, typography.ts, spacing.ts, index.ts
 ├── types/
-│   ├── database.ts          # Pet (+ is_urgent/urgent_*), AdoptionListing, LostPet, Contest, ContestEntry
-│   └── app.ts               # RootStackParamList (tüm rotalar dahil)
-└── utils/         # date.ts, distance.ts, image.ts, validation.ts, personality.ts, shareProfile.ts
+│   ├── database.ts          # Pet (+ is_urgent/urgent_*/moderation_*), User (+is_admin/is_banned), AdoptionListing, LostPet, Contest, ContestEntry
+│   └── app.ts               # RootStackParamList (tüm rotalar dahil), SwipeFilters
+└── utils/         # date.ts, distance.ts, image.ts, validation.ts, personality.ts, shareProfile.ts, compatibility.ts
 supabase/
 ├── migrations/001_initial.sql       # Temel tablolar
 ├── migrations/002_ai_features.sql   # AI özellik tabloları
 ├── migrations/003_social_features.sql  # Stories, success_stories + RPC sayaçlar
 ├── migrations/004_modes_premium.sql # pets: is_urgent kolonları; adoption_listings; lost_pets
-└── migrations/005_contests.sql      # contests, contest_entries, contest_votes + RPC
+├── migrations/005_contests.sql      # contests, contest_entries, contest_votes + RPC
+├── migrations/006_pet_moderation.sql        # pets.moderation_status/rejection_reason/reviewed_at
+├── migrations/007_location_moderation_bans.sql # users.is_admin/lat/lng/is_location_override/is_banned; adoption+lostPet moderasyon
+├── migrations/008_health_details.sql        # pets.vaccine_karma/vaccine_kuduz/vaccine_losemi/is_dewormed
+└── migrations/009_species_taxonomy.sql      # pets.species CHECK constraint — 23 tür
 ```
 
 ## Veritabanı Şeması (Supabase)
@@ -167,10 +179,22 @@ supabase/
 - `is_urgent BOOLEAN DEFAULT FALSE`
 - `urgent_activated_at TIMESTAMPTZ`
 - `urgent_expires_at TIMESTAMPTZ`
+- `moderation_status TEXT DEFAULT 'pending'` (`pending`/`approved`/`rejected`) + `rejection_reason TEXT` + `reviewed_at TIMESTAMPTZ` — **migration 006**
+- `vaccine_karma`, `vaccine_kuduz`, `vaccine_losemi`, `is_dewormed BOOLEAN` — granüler sağlık alanları — **migration 008** (`is_vaccinated` üçü de true ise true)
+- `species` CHECK constraint 23 türe genişletildi (bkz. Tür/Irk Taksonomisi) — **migration 009**
+
+**users tablosuna eklenen kolonlar (migration 007):**
+- `is_admin BOOLEAN DEFAULT FALSE`
+- `lat`, `lng DOUBLE PRECISION` — GPS konumu (Discover'da mesafe hesaplamak için)
+- `is_location_override BOOLEAN DEFAULT FALSE` — Premium "Pasaport" ile manuel konum değiştirildi mi
+- `is_banned BOOLEAN DEFAULT FALSE` + `ban_reason TEXT`
+
+**adoption_listings / lost_pets tablolarına eklenen kolonlar (migration 007):**
+- `moderation_status`, `rejection_reason`, `reviewed_at` — pets ile aynı moderasyon paterni
 
 **RPC fonksiyonlar:** `increment_story_likes`, `decrement_story_likes`, `increment_story_views`, `increment_success_story_likes`, `decrement_success_story_likes`, `increment_entry_votes`, `decrement_entry_votes`
 
-**RLS:** Tüm tablolarda aktif.
+**RLS:** Tüm tablolarda aktif. Admin-only alanlar (`is_admin`, `moderation_status`, `is_banned` vb.) `SECURITY DEFINER` trigger pattern'iyle korunuyor — normal kullanıcı kendi satırında bu alanları doğrudan değiştiremez.
 
 **Storage Bucket'ları** (hepsi public):
 - `pet-photos` — pet fotoğrafları, adoption fotoğrafları, contest fotoğrafları
@@ -181,7 +205,8 @@ supabase/
 ## Navigasyon Akışı
 
 ```
-Splash → Onboarding (yasal disclaimer son slide'da) → Login/Signup
+Splash → Onboarding (yasal disclaimer son slide'da) → Login/Signup (email OTP doğrulama)
+  → (Banlıysa) BannedScreen — giriş engellenir, ban_reason gösterilir
   → (Pet yoksa) PetWizard (5 adım)
   → Main (Bottom Tabs: Discover | Matches | Profile)
 
@@ -199,6 +224,11 @@ Stack ekranlar:
   AdoptionListings → AdoptionDetail, CreateAdoption
   LostPets → LostPetDetail, CreateLostPet, ReportSighting (modal)
   Contests → ContestDetail → SubmitEntry
+  ModerationStatus { petId } — pet onay/red durumu, red nedeni
+  AdminReview — sadece is_admin=true; bekleyen pet/ilan onayı
+  AdminUsers — sadece is_admin=true; ban/suspend
+  ChangeLocation — sadece premium; konum pasaportu
+  Filters — Discover filtreleri (ırk, cinsiyet, yaş, mesafe, büyüklük, doğrulanmış)
 ```
 
 ## Premium Sistemi
@@ -228,6 +258,47 @@ usePremiumStore().setTier('premium'); // 'none' | 'premium' | 'breeder_pro'
 - SwipeCard'da: pulsing kırmızı border + sol üst `<UrgentBadge size="small" />`
 - Discover query: `.order('is_urgent', { ascending: false })` — urgent petler önce
 - UrgentModeModal: ProfileScreen'den açılır
+
+## Moderasyon Sistemi
+
+- Yeni eklenen her pet `moderation_status = 'pending'` ile oluşur; `is_active=true` ve `moderation_status='approved'` olmadan Discover'da görünmez (`getDiscoverPets` her ikisini de filtreler).
+- Admin, `AdminReviewScreen`'den tüm fotoğrafları galeri olarak görüp `approvePet(petId)` / `rejectPet(petId, reason)` çağırır — `src/api/pets.ts`.
+- Reddedilen pet sahibi `ModerationStatusScreen`'de red nedenini chat/sistem mesajı görünümünde görür.
+- Aynı `moderation_status`/`rejection_reason`/`reviewed_at` paterni `adoption_listings` ve `lost_pets` için de var; admin bunları da `AdminReviewScreen`'den onaylar/reddeder.
+- Admin yetkisi tamamen `users.is_admin` flag'ine bağlı — UI'da `profile.is_admin` kontrolü ile gösterilir/gizlenir (ör. ProfileScreen'deki admin menü girişleri).
+
+## Konum & Pasaport Sistemi
+
+- `useLocation` hook'u `expo-location` ile GPS konumunu alır, `users.lat`/`users.lng`'e yazar.
+- `getDiscoverPets`, `owner:users(lat,lng)` join'i ile mesafe hesaplar (`utils/distance.ts` → `haversineDistance`); `filters.maxDistance` km cinsinden hard filtre, `is_urgent` sonra mesafeye göre sıralanır.
+- **Premium Pasaport:** Sadece premium kullanıcılar `ChangeLocationScreen`'den `expo-location` `geocodeAsync` ile manuel şehir/konum seçip `is_location_override=true` yapabilir (Tinder Passport benzeri).
+- `FiltersScreen`'de artık tür (species) filtresi yok — aktif petin türü zaten sabit; sadece o türün **breed/sub-type** filtresi (crossbreedable türlerde) veya kilitli-eşleşme ipucu gösterilir.
+
+## Admin Sistemi
+
+- Tek yetki kaynağı: `users.is_admin = true` (migration 007). Service-role key/CLI olmadığı için bu flag'i set etmek **Supabase Dashboard SQL Editor**'den manuel `UPDATE` ile yapılır.
+- `AdminReviewScreen` — bekleyen pet/sahiplendirme/kayıp ilanlarını foto galerisiyle onayla/reddet.
+- `AdminUsersScreen` — kullanıcı ban/suspend (`users.is_banned`, `ban_reason`); banlı kullanıcı login'de `BannedScreen`'e yönlenir.
+- Admin-only kolonlar RLS + `SECURITY DEFINER` trigger ile korunur; normal kullanıcı kendi `is_admin`/`is_banned`/`moderation_status` alanını client'tan değiştiremez.
+
+## Tür/Irk Taksonomisi (`src/data/species.ts`)
+
+Eşleşmenin biyolojik/yasal olarak mümkün olmayan türler arasında asla önerilmemesi için tür+ırk birlikte ele alınır:
+
+- **Birincil türler** (`PRIMARY_SPECIES`, doğrudan ızgarada): Kedi, Köpek, Tavşan, Hamster, Muhabbet Kuşu, Papağan, Gine Domuzu.
+- **İkincil türler** (`SECONDARY_SPECIES`, "Diğer" butonuyla açılır): Güvercin, Kaplumbağa, Kertenkele, Yılan, Kurbağa/Amfibi, Eklembacaklı, Kümes Hayvanı, Ötücü Kuş, Fare/Sıçan, Gelincik, At, Çiftlik Hayvanı, Akvaryum Balığı, Karides/Salyangoz, Diğer.
+- Her `SpeciesDef`'te `crossbreedable: boolean` alanı var:
+  - `true` → ırk, aynı biyolojik tür içinde **yumuşak tercih filtresi** (örn. British kedi ↔ Tekir kedi eşleşebilir, kullanıcı isterse ırkla filtreler).
+  - `false` → "ırk" listesi aslında birbiriyle üreyemeyen **ayrı türleri** temsil eder (örn. Gecko vs İguana) — tür gibi **sert eşleşme kapısı**; `getDiscoverPets` ve `calculateCompatibility` bunu `species` ile aynı sıkılıkta zorunlu kılar.
+- Wizard'da (`Step1Basic.tsx`) ırk seçimi chip'lerle yapılır; listede olmayan bir ırk için "Diğer" chip'ine basınca serbest metin alanı açılır.
+- Listelenmemiş bir tür/ırk eklenirse: `species.ts`'e ekle + `tr.json`/`en.json`'a `wizard.<key>` ve `wizard.breeds.<key>` çevirilerini ekle — kod tarafında başka değişiklik gerekmez.
+
+## Karakter (Personality) Sistemi
+
+- `PersonalityTag` (15 etiket, Step3'te en fazla 5 seçilebilir) ve `PersonalityType` (13 arketip) — `src/types/database.ts`.
+- `PERSONALITY_TYPE_INFO` (`src/utils/personality.ts`) her arketip için emoji + i18n key tutar.
+- `src/data/personalityQuestions.ts` — Karakter Testi soruları; sorular tür-bağımsız yazılmalı (ör. "Parkta ne yapar?" gibi yalnızca dışarı çıkan hayvanlara uyan sorulardan kaçın).
+- Mevcut bir `PersonalityTag`/`PersonalityType` değeri **asla yeniden adlandırılmaz/silinmez** — zaten kaydedilmiş pet profillerini sahipsiz bırakır; yeni özellik eklerken sadece union'a ekleme yapılır.
 
 ## Önemli Pattern'ler
 
@@ -294,7 +365,14 @@ const { isTablet, wp, hp, rs } = useResponsive();
 - **Kayıp Hayvan:** LostPetCard, LostPetScreen, LostPetDetailScreen, CreateLostPetScreen, ReportSightingModal
 - **Yarışmalar:** ContestCard, EntryCard, VoteButton, Leaderboard, ContestsScreen, ContestDetailScreen, SubmitEntryScreen
 - i18n TR + EN (urgent, premium, paywall, whoLikedYou, adoption, lostPet, contests, legal)
-- Migrations: 001–005 (çalıştırıldı)
+- **Moderasyon:** pet/sahiplendirme/kayıp ilanı onay-red akışı, ModerationStatusScreen, AdminReviewScreen
+- **Admin:** `users.is_admin` flag, AdminUsersScreen (ban/suspend), BannedScreen
+- **Konum:** GPS yakalama (`useLocation`), mesafeye göre Discover sıralama/filtreleme, Premium Pasaport (ChangeLocationScreen)
+- **SettingsScreen:** kapsamlı yeniden yazım (hesap, gizlilik, bildirim, dil, yasal, admin girişleri)
+- **Karakter sistemi:** 15 personality tag, 13 arketip, tür-bağımsız karakter testi soruları
+- **Sağlık:** Granüler aşı checkbox'ları (KARMA/KUDUZ/LÖSEMİ) + iç-dış parazit toggle
+- **Tür/Irk Taksonomisi:** 23 tür (7 birincil + 15 ikincil + diğer), `crossbreedable` ile sert/yumuşak eşleşme kapısı, serbest metin "Diğer" ırk girişi
+- Migrations: 001–009 (çalıştırıldı)
 
 ### Eksik / TODO ⚠️
 | Alan | Durum | Notlar |
@@ -302,12 +380,13 @@ const { isTablet, wp, hp, rs } = useResponsive();
 | RevenueCat ödeme | TODO | `PaywallScreen.tsx` → `handlePurchase()` stub |
 | Profil stats | Hardcoded 0 | Match/superlike sayısı Supabase'den çekilmeli |
 | Hesap silme | Button var | `SettingsScreen.tsx` → `deleteAccount()` API bağlanmalı |
-| Konum filtresi | Hook var | Discovery'de mesafe filtresi backend'e bağlanmamış |
 | Bildirimler | Toggle var | Expo Notifications entegre edilmeli |
 | Yazma indikatörü | Bileşen var | Supabase Realtime presence'a bağlanmamış |
 | Pet doğrulama | Badge var | Doğrulama süreci yok |
 | Urgent auto-expiry | Manuel | pg_cron veya Edge Function ile otomatik expire yok |
 | AdoptionDetail iletişim | Alert | Gerçek mesajlaşma/telefon akışı yok |
+| `editPetId` ile pet düzenleme | **Bug** | `PetWizardScreen` route param'ı okumuyor; "profili düzenle" her zaman yeni pet/profil oluşturmaya çalışıyor ve `createProfile` aynı user id'yi tekrar insert edip hata fırlatabilir |
+| Kısırlaştırılmış pet uyumluluk puanı | **Açık karar bekliyor** | `compatibility.ts` → `healthScore()` iki taraf da kısırsa +25, biri kısırsa +10 bonus veriyor; bu, üreme amaçlı eşleştirmeyle çelişiyor. Seçenekler: (A) kısır petleri Discover'dan çıkar, (B) bonusu kaldır/sıfırla, (C) olduğu gibi bırak — henüz karar verilmedi |
 
 ## Geliştirme Kuralları
 
@@ -332,4 +411,6 @@ npm run ios        # iOS simülatörde çalıştır
 
 ## Supabase CLI Notları
 
-Yeni migration eklerken: `supabase/migrations/` klasörüne `00N_description.sql` formatında ekle. Sonraki migration numarası **006**. RLS politikalarını her yeni tablo için mutlaka yaz.
+Yeni migration eklerken: `supabase/migrations/` klasörüne `00N_description.sql` formatında ekle. Sonraki migration numarası **010**. RLS politikalarını her yeni tablo için mutlaka yaz.
+
+Service-role key veya Supabase CLI link'i bu ortamda mevcut değil (yalnızca `EXPO_PUBLIC_SUPABASE_ANON_KEY`). Admin flag set etmek, premium'a geçirmek gibi ayrıcalıklı yazımlar için kullanıcıya ham SQL verilir; kullanıcı bunu Supabase Dashboard → SQL Editor'den kendisi çalıştırır.
