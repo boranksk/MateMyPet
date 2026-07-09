@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Zap } from 'lucide-react-native';
 import { colors } from '../../theme/colors';
 import { rs } from '../../hooks/useResponsive';
 
@@ -25,7 +26,7 @@ export const UrgentBadge: React.FC<Props> = ({ size = 'small' }) => {
 
   return (
     <Animated.View style={[styles.badge, isLarge && styles.badgeLarge, { transform: [{ scale: pulseAnim }] }]}>
-      <Text style={[styles.emoji, isLarge && styles.emojiLarge]}>⚡</Text>
+      <Zap size={rs(isLarge ? 15 : 11)} color={colors.white} fill={colors.white} strokeWidth={2} />
       <Text style={[styles.text, isLarge && styles.textLarge]}>{t('urgent.badge')}</Text>
     </Animated.View>
   );
@@ -42,8 +43,6 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   badgeLarge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, gap: 5 },
-  emoji: { fontSize: rs(11) },
-  emojiLarge: { fontSize: rs(16) },
   text: { fontSize: rs(10), fontWeight: '800', color: colors.white, letterSpacing: 0.5 },
   textLarge: { fontSize: rs(14) },
 });

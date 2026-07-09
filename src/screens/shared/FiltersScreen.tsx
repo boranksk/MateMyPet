@@ -136,7 +136,8 @@ export const FiltersScreen: React.FC<FiltersScreenProps> = ({ onApply }) => {
           <Switch
             value={local.verifiedOnly}
             onValueChange={(v) => setLocal((p) => ({ ...p, verifiedOnly: v }))}
-            trackColor={{ false: colors.border, true: colors.primary }}
+            trackColor={{ false: colors.textMuted, true: colors.primary }}
+            ios_backgroundColor={colors.textMuted}
             thumbColor={colors.white}
             accessibilityLabel={t('filters.verifiedOnly')}
           />

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity, Modal, Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerChangeEvent } from '@react-native-community/datetimepicker';
 import { Calendar } from 'lucide-react-native';
 import { PetSpecies, PetGender, PetSize } from '../../../types/database';
 import { PRIMARY_SPECIES, SECONDARY_SPECIES, getSpeciesDef } from '../../../data/species';
@@ -71,13 +71,13 @@ export const Step1Basic: React.FC<Step1Props> = ({ data, onChange, errors }) => 
 
   const commitDate = (date: Date) => onChange({ dob: date.toISOString().split('T')[0] });
 
-  const handleAndroidChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
+  const handleAndroidChange = (_event: DateTimePickerChangeEvent, selectedDate: Date) => {
     setShowPicker(false);
-    if (event.type === 'set' && selectedDate) commitDate(selectedDate);
+    commitDate(selectedDate);
   };
 
-  const handleIosChange = (_event: DateTimePickerEvent, selectedDate?: Date) => {
-    if (selectedDate) setTempDate(selectedDate);
+  const handleIosChange = (_event: DateTimePickerChangeEvent, selectedDate: Date) => {
+    setTempDate(selectedDate);
   };
 
   return (
@@ -86,7 +86,7 @@ export const Step1Basic: React.FC<Step1Props> = ({ data, onChange, errors }) => 
         <Text style={styles.label}>{t('wizard.petName')} *</Text>
         <TextInput
           style={[styles.input, errors.name ? styles.inputError : null]}
-          value={data.name}
+          defaultValue={data.name}
           onChangeText={(v) => onChange({ name: v })}
           placeholder={t('wizard.petNamePlaceholder')}
           placeholderTextColor={colors.textMuted}
@@ -176,7 +176,7 @@ export const Step1Basic: React.FC<Step1Props> = ({ data, onChange, errors }) => 
             {customBreed && (
               <TextInput
                 style={[styles.input, styles.customBreedInput]}
-                value={data.breed}
+                defaultValue={data.breed}
                 onChangeText={(v) => onChange({ breed: v })}
                 placeholder={t('wizard.breedPlaceholder')}
                 placeholderTextColor={colors.textMuted}
@@ -187,7 +187,7 @@ export const Step1Basic: React.FC<Step1Props> = ({ data, onChange, errors }) => 
         ) : (
           <TextInput
             style={styles.input}
-            value={data.breed}
+            defaultValue={data.breed}
             onChangeText={(v) => onChange({ breed: v })}
             placeholder={t('wizard.breedPlaceholder')}
             placeholderTextColor={colors.textMuted}
@@ -218,7 +218,8 @@ export const Step1Basic: React.FC<Step1Props> = ({ data, onChange, errors }) => 
             display="default"
             maximumDate={today}
             minimumDate={MIN_DATE}
-            onChange={handleAndroidChange}
+            onValueChange={handleAndroidChange}
+            onDismiss={() => setShowPicker(false)}
           />
         )}
 
@@ -232,7 +233,7 @@ export const Step1Basic: React.FC<Step1Props> = ({ data, onChange, errors }) => 
                   display="spinner"
                   maximumDate={today}
                   minimumDate={MIN_DATE}
-                  onChange={handleIosChange}
+                  onValueChange={handleIosChange}
                 />
                 <Button
                   label={t('common.done')}

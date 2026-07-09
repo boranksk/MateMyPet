@@ -13,6 +13,7 @@ import ReAnimated, {
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
+import { MapPin } from 'lucide-react-native';
 import { Pet } from '../../types/database';
 import { StampOverlay } from './StampOverlay';
 import { CompatibilityBadge } from '../common/CompatibilityBadge';
@@ -176,8 +177,20 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
             <Text style={styles.name}>
               {pet.name}, <Text style={styles.age}>{age}</Text>
             </Text>
-            {pet.breed && <Text style={styles.breed}>{pet.breed}</Text>}
-            {distanceKm != null && <Text style={styles.distance}>📍 {formatDistance(distanceKm)}</Text>}
+            <Text style={styles.breed}>
+              {[
+                pet.breed ? t(`wizard.breeds.${pet.breed}`, { defaultValue: pet.breed }) : null,
+                t(`wizard.${pet.gender}`),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+            {distanceKm != null && (
+              <View style={styles.distanceRow}>
+                <MapPin size={rs(13)} color="rgba(255,255,255,0.85)" strokeWidth={2.25} />
+                <Text style={styles.distance}>{formatDistance(distanceKm)}</Text>
+              </View>
+            )}
             <View style={styles.tags}>
               {tags.map((tag) => (
                 <View key={tag} style={styles.tag}>
@@ -185,6 +198,9 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
                 </View>
               ))}
             </View>
+            {pet.bio && (
+              <Text style={styles.bio} numberOfLines={2}>{pet.bio}</Text>
+            )}
           </View>
           {isTop && (
             <StampOverlay
@@ -203,7 +219,7 @@ const styles = StyleSheet.create({
   card: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    borderRadius: 16,
+    borderRadius: 24,
     overflow: 'hidden',
     backgroundColor: colors.card,
     position: 'absolute',
@@ -220,8 +236,12 @@ const styles = StyleSheet.create({
     height: '50%',
   },
   urgentBorder: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 16,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 24,
     borderWidth: 3,
     borderColor: '#FF4500',
     zIndex: 20,
@@ -244,7 +264,8 @@ const styles = StyleSheet.create({
   name: { fontSize: rs(26), fontWeight: '800', color: colors.white },
   age: { fontSize: rs(22), fontWeight: '600' },
   breed: { fontSize: rs(15), color: 'rgba(255,255,255,0.85)', marginTop: 2 },
-  distance: { fontSize: rs(13), color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  distanceRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  distance: { fontSize: rs(13), color: 'rgba(255,255,255,0.85)' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   tag: {
     backgroundColor: 'rgba(255,255,255,0.25)',
@@ -253,4 +274,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   tagText: { color: colors.white, fontSize: rs(12), fontWeight: '600' },
+  bio: { color: 'rgba(255,255,255,0.9)', fontSize: rs(13), lineHeight: rs(18), marginTop: 8 },
 });

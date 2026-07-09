@@ -8,6 +8,7 @@ import {
   Animated,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { Heart } from 'lucide-react-native';
 import { PetStory } from '../../types/database';
 import { StoryActions } from './StoryActions';
 import { PetAvatar } from '../common/PetAvatar';
@@ -107,15 +108,15 @@ export const StoryCard: React.FC<Props> = ({ story, liked, onLike, onShare }) =>
         />
 
         {/* Double-tap heart animation */}
-        <Animated.Text
+        <Animated.View
           style={[
             styles.heartBurst,
             { transform: [{ scale: heartScale }], opacity: heartOpacity },
           ]}
           pointerEvents="none"
         >
-          ❤️
-        </Animated.Text>
+          <Heart size={rs(88)} color={colors.primary} fill={colors.primary} strokeWidth={1.5} />
+        </Animated.View>
       </View>
     </TouchableWithoutFeedback>
   );
@@ -182,7 +183,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: '40%',
     left: '40%',
-    fontSize: 80,
-    textAlign: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

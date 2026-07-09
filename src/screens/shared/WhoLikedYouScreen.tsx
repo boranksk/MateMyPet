@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronLeft } from 'lucide-react-native';
+import { ChevronLeft, Crown } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import { Pet } from '../../types/database';
 import { PetAvatar } from '../../components/common/PetAvatar';
@@ -47,7 +47,7 @@ export const WhoLikedYouScreen: React.FC = () => {
           .order('created_at', { ascending: false })
           .limit(isPremium ? 50 : 10);
 
-        const pets = ((data ?? []) as { pets: Pet }[]).map((d) => d.pets).filter(Boolean);
+        const pets = ((data ?? []) as unknown as { pets: Pet }[]).map((d) => d.pets).filter(Boolean);
         setCount(data?.length ?? 0);
         setLikers(pets);
       } finally {
@@ -106,7 +106,8 @@ export const WhoLikedYouScreen: React.FC = () => {
           accessibilityLabel={t('premium.unlockWithPremium')}
           accessibilityRole="button"
         >
-          <Text style={styles.premiumBannerText}>👑 {t('whoLikedYou.unlockAll', { count })}</Text>
+          <Crown size={rs(16)} color={colors.primary} strokeWidth={2.25} />
+          <Text style={styles.premiumBannerText}>{t('whoLikedYou.unlockAll', { count })}</Text>
         </TouchableOpacity>
       )}
 
@@ -149,6 +150,10 @@ const styles = StyleSheet.create({
   title: { fontSize: rs(20), fontWeight: '800', color: colors.textPrimary },
   subtitle: { fontSize: rs(13), color: colors.textSecondary },
   premiumBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     marginHorizontal: 20,
     marginBottom: 12,
     backgroundColor: `${colors.primary}15`,

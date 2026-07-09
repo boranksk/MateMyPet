@@ -139,7 +139,8 @@ export const CreateStoryScreen: React.FC = () => {
             <Switch
               value={isPermanent}
               onValueChange={setIsPermanent}
-              trackColor={{ false: colors.border, true: `${colors.primary}80` }}
+              trackColor={{ false: colors.textMuted, true: `${colors.primary}80` }}
+              ios_backgroundColor={colors.textMuted}
               thumbColor={isPermanent ? colors.primary : colors.white}
               accessibilityLabel={t('stories.permanent')}
             />

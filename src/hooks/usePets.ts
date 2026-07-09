@@ -12,10 +12,16 @@ export const usePets = () => {
     if (!supabaseUser) return;
     const pets = await getMyPets(supabaseUser.id);
     setMyPets(pets);
-    if (pets.length > 0 && !activePet) {
+    // Read the current selection from the store (not from a possibly stale
+    // closure) so a refresh never overrides the user's active pet choice.
+    const current = usePetStore.getState().activePet;
+    if (current) {
+      const updated = pets.find((p) => p.id === current.id);
+      setActivePet(updated ?? (pets.length > 0 ? pets[0] : null));
+    } else if (pets.length > 0) {
       setActivePet(pets[0]);
     }
-  }, [supabaseUser, activePet]);
+  }, [supabaseUser]);
 
   const loadDiscoverPets = useCallback(async () => {
     if (!activePet || !supabaseUser) return;

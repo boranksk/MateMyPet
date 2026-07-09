@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Eye, EyeOff } from 'lucide-react-native';
+import { Eye, EyeOff, PawPrint } from 'lucide-react-native';
 import { AuthStackParamList } from '../../types/app';
 import { signUp } from '../../api/auth';
 import { colors } from '../../theme/colors';
@@ -68,7 +68,9 @@ export const SignupScreen: React.FC = () => {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.kav}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <Text style={styles.logo}>🐾</Text>
+            <View style={styles.logoCircle}>
+              <PawPrint size={rs(40)} color={colors.primary} strokeWidth={2} />
+            </View>
             <Text style={styles.title}>{t('auth.signup')}</Text>
             <Text style={styles.subtitle}>{t('auth.welcomeSubtitle')}</Text>
           </View>
@@ -186,7 +188,15 @@ const styles = StyleSheet.create({
   kav: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 40 },
   header: { alignItems: 'center', paddingTop: 40, paddingBottom: 32 },
-  logo: { fontSize: rs(56), marginBottom: 12 },
+  logoCircle: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
   title: { fontSize: rs(28), fontWeight: '800', color: colors.textPrimary },
   subtitle: { fontSize: rs(15), color: colors.textSecondary, marginTop: 6, textAlign: 'center' },
   form: { gap: 16 },

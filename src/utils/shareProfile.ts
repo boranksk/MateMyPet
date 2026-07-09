@@ -5,7 +5,7 @@ import { Pet } from '../types/database';
 // Capture the ShareableProfileCard view and share as PNG image.
 // Requires: npx expo install react-native-view-shot expo-sharing
 export const captureAndShareCard = async (
-  ref: RefObject<View>,
+  ref: RefObject<View | null>,
   pet: Pet,
   t: (key: string) => string
 ): Promise<void> => {

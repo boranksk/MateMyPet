@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronLeft, Phone, MapPin } from 'lucide-react-native';
+import { ChevronLeft, Phone, MapPin, Siren, Banknote } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import { LostPet } from '../../types/database';
 import { getLostPetById } from '../../api/lostPets';
@@ -65,12 +65,14 @@ export const LostPetDetailScreen: React.FC = () => {
         )}
 
         <View style={styles.alertBadge}>
-          <Text style={styles.alertBadgeText}>🚨 {t('lostPet.badge')}</Text>
+          <Siren size={rs(13)} color={colors.lostPet} strokeWidth={2.25} />
+          <Text style={styles.alertBadgeText}>{t('lostPet.badge')}</Text>
         </View>
 
         {lostPet.reward_amount && (
           <View style={styles.rewardBadge}>
-            <Text style={styles.rewardText}>💰 Ödül: ₺{lostPet.reward_amount}</Text>
+            <Banknote size={rs(13)} color="#B8860B" strokeWidth={2.25} />
+            <Text style={styles.rewardText}>{t('lostPet.rewardLabel')}: ₺{lostPet.reward_amount}</Text>
           </View>
         )}
 
@@ -121,9 +123,9 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, gap: 12 },
   scrollTablet: { maxWidth: 600, alignSelf: 'center', width: '100%' },
   hero: { width: '100%', height: 280, borderRadius: radius.xl, overflow: 'hidden' },
-  alertBadge: { backgroundColor: 'rgba(229,57,53,0.12)', alignSelf: 'flex-start', borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
+  alertBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(229,57,53,0.12)', alignSelf: 'flex-start', borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
   alertBadgeText: { fontSize: rs(12), fontWeight: '700', color: '#E53935' },
-  rewardBadge: { backgroundColor: 'rgba(255,215,0,0.2)', borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'flex-start' },
+  rewardBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,215,0,0.2)', borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'flex-start' },
   rewardText: { fontSize: rs(14), fontWeight: '700', color: '#B8860B' },
   card: { backgroundColor: colors.white, borderRadius: radius.lg, padding: 16, gap: 8, ...shadow.soft },
   petName: { fontSize: rs(22), fontWeight: '800', color: colors.textPrimary },

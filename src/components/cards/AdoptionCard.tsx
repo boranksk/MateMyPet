@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { Home } from 'lucide-react-native';
+import { Home, MapPin } from 'lucide-react-native';
 import { AdoptionListing } from '../../types/database';
 import { colors } from '../../theme/colors';
 import { rs } from '../../hooks/useResponsive';
@@ -53,7 +53,8 @@ export const AdoptionCard: React.FC<Props> = ({ listing, onPress, onAdopt }) => 
 
       {listing.is_from_shelter && listing.shelter_name && (
         <View style={styles.shelterBadge}>
-          <Text style={styles.shelterText}>🏠 {listing.shelter_name}</Text>
+          <Home size={rs(11)} color={ADOPTION_PRIMARY} strokeWidth={2.25} />
+          <Text style={styles.shelterText}>{listing.shelter_name}</Text>
         </View>
       )}
 
@@ -73,7 +74,10 @@ export const AdoptionCard: React.FC<Props> = ({ listing, onPress, onAdopt }) => 
             <View style={styles.tag}><Text style={styles.tagText}>{listing.breed}</Text></View>
           )}
           {listing.city && (
-            <View style={styles.tag}><Text style={styles.tagText}>📍 {listing.city}</Text></View>
+            <View style={styles.tag}>
+              <MapPin size={rs(11)} color={ADOPTION_PRIMARY} strokeWidth={2.25} />
+              <Text style={styles.tagText}>{listing.city}</Text>
+            </View>
           )}
         </View>
 
@@ -125,6 +129,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: `${ADOPTION_PRIMARY}15`,
     borderRadius: 8,
     paddingHorizontal: 8,
@@ -137,6 +144,9 @@ const styles = StyleSheet.create({
   meta: { fontSize: rs(13), color: colors.textSecondary },
   tagRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   tag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
     backgroundColor: ADOPTION_BG,
     borderRadius: radius.full,
     paddingHorizontal: 10,

@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { X } from 'lucide-react-native';
+import { X, Siren } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import { getLostPetById } from '../../api/lostPets';
 import { colors } from '../../theme/colors';
@@ -54,7 +54,10 @@ export const ReportSightingModal: React.FC = () => {
           <X size={20} color={colors.textMuted} />
         </TouchableOpacity>
 
-        <Text style={styles.title}>🚨 {t('lostPet.sawIt')}</Text>
+        <View style={styles.titleRow}>
+          <Siren size={rs(20)} color={colors.lostPet} strokeWidth={2.25} />
+          <Text style={styles.title}>{t('lostPet.sawIt')}</Text>
+        </View>
         <Text style={styles.subtitle}>{t('lostPet.sightingHelp')}</Text>
 
         <Text style={styles.label}>{t('lostPet.yourLocation')} *</Text>
@@ -110,7 +113,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   closeBtn: { position: 'absolute', top: 16, right: 20, padding: 4 },
-  title: { fontSize: rs(20), fontWeight: '800', color: colors.textPrimary, marginTop: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  title: { fontSize: rs(20), fontWeight: '800', color: colors.textPrimary },
   subtitle: { fontSize: rs(13), color: colors.textSecondary },
   label: { fontSize: rs(13), fontWeight: '600', color: colors.textPrimary },
   input: {

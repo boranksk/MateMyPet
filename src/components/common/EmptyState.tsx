@@ -31,7 +31,15 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
-  iconContainer: { marginBottom: 20 },
+  iconContainer: {
+    marginBottom: 20,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: {
     fontSize: rs(20),
     fontWeight: '700',

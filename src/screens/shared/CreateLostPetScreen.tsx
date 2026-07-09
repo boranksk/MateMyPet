@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft, Camera, X } from 'lucide-react-native';
+import { ChevronLeft, Camera, X, Siren } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { Button } from '../../components/common/Button';
@@ -34,8 +34,13 @@ export const CreateLostPetScreen: React.FC = () => {
 
   const pickPhoto = async () => {
     if (photos.length >= 5) return;
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.85 });
-    if (!result.canceled && result.assets[0]) setPhotos((p) => [...p, result.assets[0].uri]);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsMultipleSelection: true,
+      selectionLimit: 5 - photos.length,
+      quality: 0.85,
+    });
+    if (!result.canceled && result.assets.length > 0) setPhotos((p) => [...p, ...result.assets.map((a) => a.uri)].slice(0, 5));
   };
 
   const handleSubmit = async () => {
@@ -76,7 +81,8 @@ export const CreateLostPetScreen: React.FC = () => {
 
         <ScrollView contentContainerStyle={[styles.scroll, isTablet && styles.scrollTablet]} keyboardShouldPersistTaps="handled">
           <View style={styles.alertBanner}>
-            <Text style={styles.alertBannerText}>🚨 {t('lostPet.urgentNote')}</Text>
+            <Siren size={rs(15)} color={colors.lostPet} strokeWidth={2.25} />
+            <Text style={styles.alertBannerText}>{t('lostPet.urgentNote')}</Text>
           </View>
 
           <Text style={styles.label}>{t('lostPet.petName')} *</Text>
@@ -140,7 +146,7 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: rs(18), fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
   scroll: { padding: 20, gap: 10 },
   scrollTablet: { maxWidth: 560, alignSelf: 'center', width: '100%' },
-  alertBanner: { backgroundColor: '#FFEBEE', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#FFCDD2' },
+  alertBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFEBEE', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#FFCDD2' },
   alertBannerText: { fontSize: rs(13), color: '#C62828', fontWeight: '600' },
   label: { fontSize: rs(13), fontWeight: '600', color: colors.textPrimary, marginBottom: -4 },
   input: { backgroundColor: colors.white, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, fontSize: rs(15), color: colors.textPrimary, ...shadow.soft },

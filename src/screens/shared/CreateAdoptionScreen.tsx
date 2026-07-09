@@ -40,10 +40,12 @@ export const CreateAdoptionScreen: React.FC = () => {
     if (photos.length >= 5) return;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsMultipleSelection: true,
+      selectionLimit: 5 - photos.length,
       quality: 0.85,
     });
-    if (!result.canceled && result.assets[0]) {
-      setPhotos((prev) => [...prev, result.assets[0].uri]);
+    if (!result.canceled && result.assets.length > 0) {
+      setPhotos((prev) => [...prev, ...result.assets.map((a) => a.uri)].slice(0, 5));
     }
   };
 
@@ -126,7 +128,7 @@ export const CreateAdoptionScreen: React.FC = () => {
 
           <View style={styles.switchRow}>
             <Text style={styles.switchLabel}>{t('adoption.fromShelter')}</Text>
-            <Switch value={isShelter} onValueChange={setIsShelter} trackColor={{ false: colors.border, true: `${colors.secondary}80` }} thumbColor={isShelter ? colors.secondary : colors.white} accessibilityLabel={t('adoption.fromShelter')} />
+            <Switch value={isShelter} onValueChange={setIsShelter} trackColor={{ false: colors.textMuted, true: `${colors.secondary}80` }} ios_backgroundColor={colors.textMuted} thumbColor={isShelter ? colors.secondary : colors.white} accessibilityLabel={t('adoption.fromShelter')} />
           </View>
 
           {isShelter && (

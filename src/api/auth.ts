@@ -40,7 +40,10 @@ export const getProfile = async (userId: string): Promise<User | null> => {
     .select('*')
     .eq('id', userId)
     .single();
-  if (error) return null;
+  if (error) {
+    console.log('[auth] getProfile error:', error.code, error.message);
+    return null;
+  }
   return data;
 };
 

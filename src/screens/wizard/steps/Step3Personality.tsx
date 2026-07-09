@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { PersonalityTag } from '../../../types/database';
 import { colors } from '../../../theme/colors';
@@ -16,9 +16,11 @@ const MAX_TAGS = 5;
 interface Step3Props {
   selected: PersonalityTag[];
   onChange: (tags: PersonalityTag[]) => void;
+  bio: string;
+  onBioChange: (bio: string) => void;
 }
 
-export const Step3Personality: React.FC<Step3Props> = ({ selected, onChange }) => {
+export const Step3Personality: React.FC<Step3Props> = ({ selected, onChange, bio, onBioChange }) => {
   const { t } = useTranslation();
 
   const toggle = (tag: PersonalityTag) => {
@@ -30,30 +32,47 @@ export const Step3Personality: React.FC<Step3Props> = ({ selected, onChange }) =
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.hint}>{t('wizard.personalityHint')}</Text>
-      <View style={styles.tags}>
-        {ALL_TAGS.map((tag) => {
-          const active = selected.includes(tag);
-          const disabled = !active && selected.length >= MAX_TAGS;
-          return (
-            <TouchableOpacity
-              key={tag}
-              style={[styles.tag, active && styles.tagActive, disabled && styles.tagDisabled]}
-              onPress={() => toggle(tag)}
-              disabled={disabled}
-              accessibilityLabel={t(`wizard.${tag}`)}
-              accessibilityState={{ selected: active }}
-            >
-              <Text style={[styles.tagText, active && styles.tagTextActive, disabled && styles.tagTextDisabled]}>
-                {t(`wizard.${tag}`)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-      <Text style={styles.counter}>{selected.length}/{MAX_TAGS}</Text>
-    </ScrollView>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.hint}>{t('wizard.personalityHint')}</Text>
+        <View style={styles.tags}>
+          {ALL_TAGS.map((tag) => {
+            const active = selected.includes(tag);
+            const disabled = !active && selected.length >= MAX_TAGS;
+            return (
+              <TouchableOpacity
+                key={tag}
+                style={[styles.tag, active && styles.tagActive, disabled && styles.tagDisabled]}
+                onPress={() => toggle(tag)}
+                disabled={disabled}
+                accessibilityLabel={t(`wizard.${tag}`)}
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.tagText, active && styles.tagTextActive, disabled && styles.tagTextDisabled]}>
+                  {t(`wizard.${tag}`)}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Text style={styles.counter}>{selected.length}/{MAX_TAGS}</Text>
+
+        <View style={styles.bioField}>
+          <Text style={styles.bioLabel}>{t('wizard.bio')}</Text>
+          <TextInput
+            style={styles.bioInput}
+            defaultValue={bio}
+            onChangeText={onBioChange}
+            placeholder={t('wizard.bioPlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
+            accessibilityLabel={t('wizard.bio')}
+          />
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -77,4 +96,17 @@ const styles = StyleSheet.create({
   tagTextActive: { color: colors.primary, fontWeight: '700' },
   tagTextDisabled: { color: colors.textMuted },
   counter: { marginTop: 20, fontSize: rs(13), color: colors.textMuted, textAlign: 'right' },
+  bioField: { marginTop: 8, gap: 6 },
+  bioLabel: { fontSize: rs(14), fontWeight: '600', color: colors.textPrimary },
+  bioInput: {
+    height: 120,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    fontSize: rs(15),
+    color: colors.textPrimary,
+    backgroundColor: colors.white,
+  },
 });

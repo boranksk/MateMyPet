@@ -11,6 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PawPrint, Eye, EyeOff } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -29,6 +30,7 @@ export const LoginScreen: React.FC = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [showPassword, setShowPassword] = useState(false);
 
   const validate = (): boolean => {
     const e: typeof errors = {};
@@ -62,7 +64,9 @@ export const LoginScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <Text style={styles.logo}>🐾</Text>
+            <View style={styles.logoCircle}>
+              <PawPrint size={rs(40)} color={colors.primary} strokeWidth={2} />
+            </View>
             <Text style={styles.title}>{t('auth.login')}</Text>
             <Text style={styles.subtitle}>{t('auth.welcomeSubtitle')}</Text>
           </View>
@@ -86,16 +90,32 @@ export const LoginScreen: React.FC = () => {
 
             <View style={styles.field}>
               <Text style={styles.label}>{t('auth.password')}</Text>
-              <TextInput
-                style={[styles.input, errors.password ? styles.inputError : null]}
-                value={password}
-                onChangeText={setPassword}
-                placeholder={t('auth.passwordPlaceholder')}
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry
-                autoComplete="password"
-                accessibilityLabel={t('auth.password')}
-              />
+              <View style={styles.passwordWrap}>
+                <TextInput
+                  style={[styles.input, styles.passwordInput, errors.password ? styles.inputError : null]}
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder={t('auth.passwordPlaceholder')}
+                  placeholderTextColor={colors.textMuted}
+                  secureTextEntry={!showPassword}
+                  autoComplete="password"
+                  textContentType="password"
+                  accessibilityLabel={t('auth.password')}
+                />
+                <TouchableOpacity
+                  style={styles.eyeBtn}
+                  onPress={() => setShowPassword((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('auth.password')}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                >
+                  {showPassword ? (
+                    <EyeOff size={rs(20)} color={colors.textMuted} />
+                  ) : (
+                    <Eye size={rs(20)} color={colors.textMuted} />
+                  )}
+                </TouchableOpacity>
+              </View>
               {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
             </View>
 
@@ -124,7 +144,16 @@ const styles = StyleSheet.create({
   kav: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 40 },
   header: { alignItems: 'center', paddingTop: 40, paddingBottom: 32 },
-  logo: { fontSize: rs(56), marginBottom: 12 },
+  logoCircle: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    ...shadow.soft,
+  },
   title: { fontSize: rs(28), fontWeight: '800', color: colors.textPrimary },
   subtitle: { fontSize: rs(15), color: colors.textSecondary, marginTop: 6, textAlign: 'center' },
   form: { gap: 16 },
@@ -141,6 +170,9 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     backgroundColor: colors.white,
   },
+  passwordWrap: { position: 'relative', justifyContent: 'center' },
+  passwordInput: { paddingRight: 48 },
+  eyeBtn: { position: 'absolute', right: 14 },
   inputError: { borderColor: colors.danger },
   errorText: { fontSize: rs(12), color: colors.danger },
   loginBtn: { marginTop: 8 },

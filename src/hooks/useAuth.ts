@@ -20,7 +20,10 @@ export const useAuth = () => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       if (session?.user) {
-        loadProfile(session.user.id);
+        // Supabase call must not run inside this callback (auth lock deadlock);
+        // defer it to the next tick — official supabase-js workaround.
+        const userId = session.user.id;
+        setTimeout(() => { loadProfile(userId); }, 0);
       } else {
         reset();
         setInitialized(true);
@@ -31,7 +34,13 @@ export const useAuth = () => {
   }, []);
 
   const loadProfile = async (userId: string) => {
-    const p = await getProfile(userId);
+    let p = await getProfile(userId);
+    if (!p) {
+      // One retry: a transient network/auth-timing failure must not
+      // misroute an existing user into the pet wizard.
+      p = await getProfile(userId);
+    }
+    console.log('[auth] loadProfile', userId, '->', p ? `ok (is_admin=${p.is_admin})` : 'NULL');
     setProfile(p);
     setInitialized(true);
   };

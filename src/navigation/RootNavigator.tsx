@@ -23,7 +23,6 @@ import { SuccessStoriesScreen } from '../screens/shared/SuccessStoriesScreen';
 import { CreateSuccessStoryScreen } from '../screens/shared/CreateSuccessStoryScreen';
 import { CreateStoryScreen } from '../screens/shared/CreateStoryScreen';
 import { WhoLikedYouScreen } from '../screens/shared/WhoLikedYouScreen';
-import { UrgentModeModal } from '../screens/shared/UrgentModeModal';
 import { AdoptionListingScreen } from '../screens/shared/AdoptionListingScreen';
 import { CreateAdoptionScreen } from '../screens/shared/CreateAdoptionScreen';
 import { LostPetScreen } from '../screens/shared/LostPetScreen';
@@ -123,11 +122,6 @@ export const RootNavigator: React.FC = () => {
             options={{ presentation: 'modal', headerShown: false }}
           />
           <Stack.Screen name="WhoLikedYou" component={WhoLikedYouScreen} options={{ headerShown: false }} />
-          <Stack.Screen
-            name="UrgentMode"
-            component={UrgentModeModal}
-            options={{ presentation: 'modal', headerShown: false }}
-          />
           <Stack.Screen name="AdoptionListings" component={AdoptionListingScreen} options={{ headerShown: false }} />
           <Stack.Screen name="CreateAdoption" component={CreateAdoptionScreen} options={{ headerShown: false }} />
           <Stack.Screen name="AdoptionDetail" component={AdoptionDetailScreen} options={{ headerShown: false }} />

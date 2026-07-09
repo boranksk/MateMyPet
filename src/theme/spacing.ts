@@ -14,33 +14,50 @@ export const spacing = {
 } as const;
 
 export const radius = {
+  xs: 6,
   sm: 8,
   md: 12,
   lg: 16,
   xl: 24,
+  '2xl': 32,
   full: 9999,
 } as const;
 
 export const shadow = {
   soft: {
-    shadowColor: '#000',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.06,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 2,
   },
   medium: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 6,
+    shadowColor: '#1A1A2E',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    elevation: 5,
   },
   strong: {
-    shadowColor: '#000',
+    shadowColor: '#1A1A2E',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.16,
+    shadowRadius: 24,
+    elevation: 10,
+  },
+  // Clay-style colored shadow for primary CTAs — soft "floating candy" depth
+  clayPrimary: {
+    shadowColor: '#FF6B6B',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 20,
-    elevation: 12,
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  claySecondary: {
+    shadowColor: '#4ECDC4',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 8,
   },
 } as const;

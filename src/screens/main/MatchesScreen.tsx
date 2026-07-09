@@ -9,6 +9,7 @@ import {
   ListRenderItemInfo,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PawPrint, HeartHandshake, ShieldCheck, ShieldAlert } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -43,7 +44,11 @@ export const MatchesScreen: React.FC = () => {
         accessibilityRole="button"
       >
         <View style={[styles.systemAvatar, isRejected && styles.systemAvatarRejected]}>
-          <Text style={styles.systemAvatarEmoji}>🐾</Text>
+          {isRejected ? (
+            <ShieldAlert size={rs(26)} color={colors.danger} strokeWidth={2} />
+          ) : (
+            <ShieldCheck size={rs(26)} color={colors.secondaryDark} strokeWidth={2} />
+          )}
         </View>
         <View style={styles.convInfo}>
           <Text style={styles.convName}>{t('moderation.teamName')}</Text>
@@ -87,7 +92,7 @@ export const MatchesScreen: React.FC = () => {
           subtitle={t('matches.noMatchesHint')}
           actionLabel={t('matches.startDiscover')}
           onAction={() => navigation.navigate('Discover' as never)}
-          icon={<Text style={{ fontSize: rs(48) }}>💕</Text>}
+          icon={<HeartHandshake size={rs(44)} color={colors.primary} strokeWidth={1.75} />}
         />
       </SafeAreaView>
     );
@@ -115,7 +120,8 @@ export const MatchesScreen: React.FC = () => {
             accessibilityLabel={t('successStories.bannerSub')}
             accessibilityRole="button"
           >
-            <Text style={styles.puppyNewsText}>🐾 {t('successStories.create')}</Text>
+            <PawPrint size={rs(12)} color={colors.secondaryDark} strokeWidth={2.25} />
+            <Text style={styles.puppyNewsText}>{t('successStories.create')}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -166,11 +172,13 @@ const styles = StyleSheet.create({
   systemRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 14 },
   systemAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: `${colors.secondary}20`, alignItems: 'center', justifyContent: 'center' },
   systemAvatarRejected: { backgroundColor: `${colors.danger}20` },
-  systemAvatarEmoji: { fontSize: rs(26) },
   convInfo: { flex: 1 },
   convName: { fontSize: rs(16), fontWeight: '700', color: colors.textPrimary },
   convPreview: { fontSize: rs(13), color: colors.textSecondary, marginTop: 2 },
   puppyNewsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginHorizontal: 20,
     marginBottom: 4,
     backgroundColor: `${colors.secondary}15`,
@@ -179,5 +187,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     alignSelf: 'flex-start',
   },
-  puppyNewsText: { fontSize: rs(12), fontWeight: '600', color: colors.secondary },
+  puppyNewsText: { fontSize: rs(12), fontWeight: '600', color: colors.secondaryDark },
 });

@@ -89,7 +89,7 @@ export const PaywallScreen: React.FC = () => {
             <View style={styles.compHeader}>
               <Text style={styles.compCol}>{t('paywall.feature')}</Text>
               <Text style={styles.compColBadge}>{t('paywall.free')}</Text>
-              <Text style={[styles.compColBadge, styles.compColPremium]}>⭐ {t('paywall.premium')}</Text>
+              <Text style={[styles.compColBadge, styles.compColPremium]}>{t('paywall.premium')}</Text>
             </View>
 
             {FEATURES.map((f, i) => (

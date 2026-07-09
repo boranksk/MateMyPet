@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Flame, X } from 'lucide-react-native';
+import { Flame, X, Clock, MapPin, Zap } from 'lucide-react-native';
 import { UrgentBadge } from '../../components/common/UrgentBadge';
 import { activateUrgentMode, deactivateUrgentMode } from '../../api/pets';
 import { usePets } from '../../hooks/usePets';
@@ -72,9 +72,18 @@ export const UrgentModeModal: React.FC<Props> = ({ petId, isActive, visible, onC
               <UrgentBadge size="large" />
               <Text style={styles.body}>{t('urgent.confirm')}</Text>
               <View style={styles.infoBox}>
-                <Text style={styles.infoRow}>⏱ {t('urgent.duration')}</Text>
-                <Text style={styles.infoRow}>📍 {t('urgent.notification')}</Text>
-                <Text style={styles.infoRow}>⚡ {t('urgent.boost')}</Text>
+                <View style={styles.infoLine}>
+                  <Clock size={rs(14)} color={colors.textSecondary} strokeWidth={2} />
+                  <Text style={styles.infoRow}>{t('urgent.duration')}</Text>
+                </View>
+                <View style={styles.infoLine}>
+                  <MapPin size={rs(14)} color={colors.textSecondary} strokeWidth={2} />
+                  <Text style={styles.infoRow}>{t('urgent.notification')}</Text>
+                </View>
+                <View style={styles.infoLine}>
+                  <Zap size={rs(14)} color={colors.textSecondary} strokeWidth={2} />
+                  <Text style={styles.infoRow}>{t('urgent.boost')}</Text>
+                </View>
               </View>
             </>
           )}
@@ -135,7 +144,8 @@ const styles = StyleSheet.create({
     gap: 6,
     width: '100%',
   },
-  infoRow: { fontSize: rs(13), color: colors.textPrimary, lineHeight: rs(19) },
+  infoLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  infoRow: { flex: 1, fontSize: rs(13), color: colors.textPrimary, lineHeight: rs(19) },
   confirmBtn: {
     backgroundColor: '#FF4500',
     borderRadius: radius.lg,

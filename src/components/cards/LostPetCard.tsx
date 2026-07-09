@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle } from 'lucide-react-native';
+import { AlertTriangle, Banknote } from 'lucide-react-native';
 import { LostPet } from '../../types/database';
 import { colors } from '../../theme/colors';
 import { rs } from '../../hooks/useResponsive';
@@ -70,7 +70,8 @@ export const LostPetCard: React.FC<Props> = ({ lostPet, onPress, onSighting }) =
 
       {lostPet.reward_amount ? (
         <View style={styles.rewardBadge}>
-          <Text style={styles.rewardText}>💰 ₺{lostPet.reward_amount}</Text>
+          <Banknote size={rs(12)} color="#333333" strokeWidth={2.25} />
+          <Text style={styles.rewardText}>₺{lostPet.reward_amount}</Text>
         </View>
       ) : null}
 
@@ -141,6 +142,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: '#FFD700',
     borderRadius: 8,
     paddingHorizontal: 8,

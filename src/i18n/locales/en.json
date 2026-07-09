@@ -27,6 +27,7 @@
     "login": "Log In",
     "signup": "Sign Up",
     "logout": "Log Out",
+    "logoutConfirm": "Are you sure you want to log out?",
     "email": "Email",
     "password": "Password",
     "emailPlaceholder": "example@email.com",
@@ -256,7 +257,7 @@
     "city": "City",
     "cityPlaceholder": "Your city",
     "bio": "Bio",
-    "bioPlaceholder": "Write a short bio about yourself and your pet",
+    "bioPlaceholder": "Write a short bio about your pet (temperament, likes, habits...)",
     "ownerPhoto": "Profile Photo",
     "uploadOwnerPhoto": "Upload Photo",
     "completeProfile": "Complete Profile"
@@ -274,7 +275,11 @@
     "monthsOld": "months old",
     "swipeLimitReached": "You've reached your daily swipe limit",
     "upgradeToPremium": "Upgrade to Premium",
-    "distance": "km away"
+    "distance": "km away",
+    "matchTitle": "It's a match!",
+    "superMatchTitle": "Super match!",
+    "matchBody": "You matched with {{name}}!",
+    "swipeLimitHint": "Come back tomorrow or go Premium"
   },
   "filters": {
     "title": "Filters",
@@ -302,6 +307,7 @@
   },
   "chat": {
     "typingIndicator": "typing...",
+    "send": "Send",
     "messagePlaceholder": "Type a message...",
     "sendImage": "Send Photo",
     "scheduleMeetup": "Schedule Meetup",
@@ -330,6 +336,8 @@
     "editProfile": "Edit Profile",
     "addPet": "Add New Pet",
     "myPets": "My Pets",
+    "noPets": "You don't have any pets yet.",
+    "activeBadge": "Active",
     "stats": "Stats",
     "matches": "Matches",
     "superlikesReceived": "Super Likes",
@@ -383,6 +391,7 @@
     "title": "Urgent Match Mode",
     "activate": "Activate Urgent Mode",
     "deactivate": "Deactivate Urgent Mode",
+    "limitReached": "Urgent Mode can be active for only one pet at a time. Deactivate it on the other pet first.",
     "confirm": "Confirm",
     "duration": "Active for 14 days",
     "expires": "Expires",
@@ -474,6 +483,7 @@
     "lastSeenHint": "Enter address or location info",
     "contactPhone": "Contact Phone",
     "reward": "Reward Amount (₺)",
+    "rewardLabel": "Reward",
     "submit": "Publish Listing",
     "empty": "No lost pet reports yet",
     "emptyHint": "Let's help lost pets as a community",

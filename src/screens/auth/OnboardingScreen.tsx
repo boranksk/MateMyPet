@@ -13,6 +13,7 @@ import Animated, { useSharedValue, useAnimatedScrollHandler, useAnimatedStyle, i
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Heart, PawPrint, CalendarHeart, LucideIcon } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import { colors } from '../../theme/colors';
 import { rs, wp } from '../../hooks/useResponsive';
@@ -22,15 +23,38 @@ const { width } = Dimensions.get('window');
 
 interface Slide {
   key: string;
-  emoji: string;
+  Icon: LucideIcon;
+  tint: string;
+  tintSoft: string;
   titleKey: string;
   subtitleKey: string;
 }
 
 const SLIDES: Slide[] = [
-  { key: '1', emoji: '💕', titleKey: 'onboarding.slide1Title', subtitleKey: 'onboarding.slide1Subtitle' },
-  { key: '2', emoji: '🐾', titleKey: 'onboarding.slide2Title', subtitleKey: 'onboarding.slide2Subtitle' },
-  { key: '3', emoji: '📅', titleKey: 'onboarding.slide3Title', subtitleKey: 'onboarding.slide3Subtitle' },
+  {
+    key: '1',
+    Icon: Heart,
+    tint: colors.primary,
+    tintSoft: colors.primarySoft,
+    titleKey: 'onboarding.slide1Title',
+    subtitleKey: 'onboarding.slide1Subtitle',
+  },
+  {
+    key: '2',
+    Icon: PawPrint,
+    tint: colors.secondaryDark,
+    tintSoft: colors.secondarySoft,
+    titleKey: 'onboarding.slide2Title',
+    subtitleKey: 'onboarding.slide2Subtitle',
+  },
+  {
+    key: '3',
+    Icon: CalendarHeart,
+    tint: colors.adoption,
+    tintSoft: colors.adoptionSoft,
+    titleKey: 'onboarding.slide3Title',
+    subtitleKey: 'onboarding.slide3Subtitle',
+  },
 ];
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<Slide>);
@@ -55,7 +79,9 @@ export const OnboardingScreen: React.FC = () => {
 
   const renderItem = ({ item }: ListRenderItemInfo<Slide>) => (
     <View style={[styles.slide, { width }]}>
-      <Text style={styles.emoji}>{item.emoji}</Text>
+      <View style={[styles.iconCircle, { backgroundColor: item.tintSoft }]}>
+        <item.Icon size={rs(64)} color={item.tint} strokeWidth={1.75} />
+      </View>
       <Text style={styles.title}>{t(item.titleKey)}</Text>
       <Text style={styles.subtitle}>{t(item.subtitleKey)}</Text>
     </View>
@@ -108,7 +134,14 @@ export const OnboardingScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   slide: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
-  emoji: { fontSize: rs(80), marginBottom: 32 },
+  iconCircle: {
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 32,
+  },
   title: { fontSize: rs(28), fontWeight: '800', color: colors.textPrimary, textAlign: 'center', marginBottom: 16 },
   subtitle: { fontSize: rs(16), color: colors.textSecondary, textAlign: 'center', lineHeight: rs(24) },
   footer: { paddingHorizontal: 24, paddingBottom: 20, gap: 16 },

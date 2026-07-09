@@ -23,6 +23,7 @@ import { updateMeetupStatus } from '../../api/messages';
 import { uploadChatImage } from '../../api/storage';
 import { MessageBubble } from '../../components/chat/MessageBubble';
 import { TypingIndicator } from '../../components/chat/TypingIndicator';
+import { PressableScale } from '../../components/common/PressableScale';
 import { colors } from '../../theme/colors';
 import { rs } from '../../hooks/useResponsive';
 import { radius } from '../../theme/spacing';
@@ -116,14 +117,17 @@ export const ChatScreen: React.FC = () => {
             maxLength={1000}
             accessibilityLabel={t('chat.messagePlaceholder')}
           />
-          <TouchableOpacity
+          <PressableScale
             style={[styles.sendBtn, (!text.trim() || sending) && styles.sendBtnDisabled]}
+            pressedScale={0.88}
             onPress={handleSend}
             disabled={!text.trim() || sending}
-            accessibilityLabel="Gönder"
+            accessibilityLabel={t('chat.send')}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !text.trim() || sending }}
           >
             <Send size={20} color={colors.white} />
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

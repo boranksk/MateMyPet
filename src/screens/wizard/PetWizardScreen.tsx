@@ -1,16 +1,16 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { View, Text, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { X } from 'lucide-react-native';
+import { X, Target, Check } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
-import { PersonalityTag, PersonalityType, PetSpecies, PetGender, PetSize } from '../../types/database';
-import { createPet } from '../../api/pets';
+import { Pet, PersonalityTag, PersonalityType, PetSpecies, PetGender, PetSize } from '../../types/database';
+import { createPet, updatePet, getPetById, getMyPets } from '../../api/pets';
 import { getSpeciesDef } from '../../data/species';
 import { createProfile } from '../../api/auth';
-import { uploadPetPhoto, uploadOwnerAvatar, uploadVetCertificate } from '../../api/storage';
+import { uploadPetPhoto, uploadVetCertificate } from '../../api/storage';
 import { useAuthStore } from '../../store/authStore';
 import { usePetStore } from '../../store/petStore';
 import { useUIStore } from '../../store/uiStore';
@@ -24,22 +24,22 @@ import { Step1Basic } from './steps/Step1Basic';
 import { Step2Photos } from './steps/Step2Photos';
 import { Step3Personality } from './steps/Step3Personality';
 import { Step4Health } from './steps/Step4Health';
-import { Step5Owner } from './steps/Step5Owner';
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 4;
 const STEP_TITLES = [
   'wizard.step1Title',
   'wizard.step2Title',
   'wizard.step3Title',
   'wizard.step4Title',
-  'wizard.step5Title',
 ];
 
 export const PetWizardScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { supabaseUser, setProfile } = useAuthStore();
-  const { setMyPets, setActivePet } = usePetStore();
+  const route = useRoute<RouteProp<RootStackParamList, 'PetWizard'>>();
+  const editPetId = route.params?.editPetId;
+  const { supabaseUser, profile: authProfile, setProfile } = useAuthStore();
+  const { myPets, activePet, setMyPets, setActivePet } = usePetStore();
   const { pendingPersonalityType, setPendingPersonalityType } = useUIStore();
 
   const [step, setStep] = useState(1);
@@ -57,9 +57,44 @@ export const PetWizardScreen: React.FC = () => {
     isNeutered: false,
     vetCertificateUri: null as string | null,
   });
-  const [ownerData, setOwnerData] = useState({ displayName: '', city: '', bio: '', avatarUri: null as string | null });
-  const [ownerErrors, setOwnerErrors] = useState<Record<string, string>>({});
+  const [bio, setBio] = useState('');
   const [personalityType, setPersonalityType] = useState<PersonalityType | null>(null);
+  // Bumped after async prefill so uncontrolled inputs remount with fresh defaultValue
+  const [prefillKey, setPrefillKey] = useState(0);
+
+  // Edit mode: prefill wizard state from the existing pet + profile
+  useEffect(() => {
+    if (!editPetId) return;
+    const prefill = (pet: Pet) => {
+      setStep1({
+        name: pet.name,
+        species: pet.species,
+        breed: pet.breed ?? '',
+        dob: pet.dob ?? '',
+        gender: pet.gender,
+        size: pet.size,
+      });
+      setPhotos(pet.photos ?? []);
+      setTags(pet.personality_tags ?? []);
+      setHealth((h) => ({
+        ...h,
+        vaccineKarma: !!pet.vaccine_karma,
+        vaccineKuduz: !!pet.vaccine_kuduz,
+        vaccineLosemi: !!pet.vaccine_losemi,
+        isDewormed: !!pet.is_dewormed,
+        isNeutered: !!pet.is_neutered,
+      }));
+      setPersonalityType(pet.personality_type ?? null);
+      setBio(pet.bio ?? '');
+      setPrefillKey((k) => k + 1);
+    };
+    const existing = myPets.find((p) => p.id === editPetId);
+    if (existing) {
+      prefill(existing);
+    } else {
+      getPetById(editPetId).then((pet) => { if (pet) prefill(pet); });
+    }
+  }, [editPetId]);
 
   // Pick up personality test result when returning from PersonalityTestScreen
   useFocusEffect(
@@ -84,36 +119,32 @@ export const PetWizardScreen: React.FC = () => {
     return Object.keys(e).length === 0;
   };
 
-  const validateStep5 = () => {
-    const e: Record<string, string> = {};
-    if (!ownerData.displayName.trim()) e.displayName = t('common.required');
-    setOwnerErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
   const handleNext = () => {
     if (step === 1 && !validateStep1()) return;
-    if (step === 5) { handleComplete(); return; }
+    if (step === TOTAL_STEPS) { handleComplete(); return; }
     setStep((s) => s + 1);
   };
 
   const handleComplete = async () => {
-    if (!validateStep5() || !supabaseUser) return;
+    if (!supabaseUser) return;
     setLoading(true);
     try {
-      let avatarUrl: string | null = null;
-      if (ownerData.avatarUri) {
-        avatarUrl = await uploadOwnerAvatar(supabaseUser.id, ownerData.avatarUri);
+      if (editPetId) {
+        await handleUpdate();
+        return;
       }
 
-      const profile = await createProfile(
-        supabaseUser.id,
-        supabaseUser.email ?? '',
-        ownerData.displayName,
-        ownerData.city,
-        avatarUrl
-      );
-      setProfile(profile);
+      // Owner is the logged-in user; create the profile row only if it doesn't exist yet
+      if (!authProfile) {
+        const profile = await createProfile(
+          supabaseUser.id,
+          supabaseUser.email ?? '',
+          supabaseUser.email?.split('@')[0] ?? '',
+          '',
+          null
+        );
+        setProfile(profile);
+      }
 
       const pet = await createPet({
         owner_id: supabaseUser.id,
@@ -123,7 +154,7 @@ export const PetWizardScreen: React.FC = () => {
         dob: step1.dob || null,
         gender: step1.gender as PetGender,
         size: step1.size as PetSize,
-        bio: ownerData.bio || null,
+        bio: bio.trim() || null,
         personality_tags: tags,
         is_vaccinated: health.vaccineKarma && health.vaccineKuduz && health.vaccineLosemi,
         vaccine_karma: health.vaccineKarma,
@@ -148,14 +179,65 @@ export const PetWizardScreen: React.FC = () => {
         vetCertUrl = await uploadVetCertificate(pet.id, health.vetCertificateUri);
       }
 
-      const { updatePet } = await import('../../api/pets');
       const updatedPet = await updatePet(pet.id, { photos: uploadedPhotos, vet_certificate_url: vetCertUrl });
 
-      setMyPets([updatedPet]);
+      const refreshed = await getMyPets(supabaseUser.id);
+      setMyPets(refreshed.length > 0 ? refreshed : [updatedPet]);
       setActivePet(updatedPet);
       navigation.replace('Main');
     } catch (err) {
-      Alert.alert(t('common.error'), t('errors.saveFailed'));
+      console.error('Pet wizard save failed:', err);
+      const detail = (err as { message?: string })?.message;
+      Alert.alert(t('common.error'), detail ? `${t('errors.saveFailed')}\n\n${detail}` : t('errors.saveFailed'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Edit mode: update the pet in place instead of inserting a new row
+  const handleUpdate = async () => {
+    if (!supabaseUser || !editPetId) return;
+    try {
+      // Keep already-uploaded photo URLs; upload only newly picked local files
+      const existingUrls = photos.filter((p) => p.startsWith('http'));
+      const localUris = photos.filter((p) => !p.startsWith('http'));
+      const uploaded = await Promise.all(
+        localUris.map((uri, idx) => uploadPetPhoto(editPetId, uri, existingUrls.length + idx))
+      );
+
+      let vetCertUrl: string | null = null;
+      if (health.vetCertificateUri && !health.vetCertificateUri.startsWith('http')) {
+        vetCertUrl = await uploadVetCertificate(editPetId, health.vetCertificateUri);
+      }
+
+      const updatedPet = await updatePet(editPetId, {
+        name: step1.name,
+        species: step1.species as PetSpecies,
+        breed: step1.breed || null,
+        dob: step1.dob || null,
+        gender: step1.gender as PetGender,
+        size: step1.size as PetSize,
+        bio: bio.trim() || null,
+        personality_tags: tags,
+        is_vaccinated: health.vaccineKarma && health.vaccineKuduz && health.vaccineLosemi,
+        vaccine_karma: health.vaccineKarma,
+        vaccine_kuduz: health.vaccineKuduz,
+        vaccine_losemi: health.vaccineLosemi,
+        is_dewormed: health.isDewormed,
+        is_neutered: health.isNeutered,
+        photos: [...existingUrls, ...uploaded],
+        ...(vetCertUrl ? { vet_certificate_url: vetCertUrl } : {}),
+        personality_type: personalityType ?? null,
+      });
+
+      const refreshed = await getMyPets(supabaseUser.id);
+      setMyPets(refreshed);
+      if (activePet?.id === editPetId) setActivePet(updatedPet);
+      navigation.goBack();
+    } catch (err) {
+      console.error('Pet wizard update failed:', err);
+      const detail = (err as { message?: string })?.message;
+      Alert.alert(t('common.error'), detail ? `${t('errors.saveFailed')}\n\n${detail}` : t('errors.saveFailed'));
     } finally {
       setLoading(false);
     }
@@ -165,9 +247,8 @@ export const PetWizardScreen: React.FC = () => {
     switch (step) {
       case 1: return <Step1Basic data={step1} onChange={(d) => setStep1((s) => ({ ...s, ...d }))} errors={step1Errors} />;
       case 2: return <Step2Photos photos={photos} onChange={setPhotos} />;
-      case 3: return <Step3Personality selected={tags} onChange={setTags} />;
+      case 3: return <Step3Personality selected={tags} onChange={setTags} bio={bio} onBioChange={setBio} />;
       case 4: return <Step4Health data={health} onChange={(d) => setHealth((s) => ({ ...s, ...d }))} />;
-      case 5: return <Step5Owner data={ownerData} onChange={(d) => setOwnerData((s) => ({ ...s, ...d }))} errors={ownerErrors} />;
     }
   };
 
@@ -189,7 +270,7 @@ export const PetWizardScreen: React.FC = () => {
         <ProgressBar current={step} total={TOTAL_STEPS} />
       </View>
 
-      <View style={styles.content}>{renderStep()}</View>
+      <View style={styles.content} key={prefillKey}>{renderStep()}</View>
 
       {/* Personality test shortcut shown only on step 3 */}
       {step === 3 && (

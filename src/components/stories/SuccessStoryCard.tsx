@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { Heart } from 'lucide-react-native';
+import { Heart, Star, PawPrint, Calendar } from 'lucide-react-native';
 import { SuccessStory } from '../../types/database';
 import { colors } from '../../theme/colors';
 import { rs } from '../../hooks/useResponsive';
@@ -48,7 +48,8 @@ export const SuccessStoryCard: React.FC<Props> = ({ story, liked, onLike, onPres
 
       {story.is_featured && (
         <View style={styles.featuredBadge}>
-          <Text style={styles.featuredText}>⭐ {t('successStories.featured')}</Text>
+          <Star size={rs(12)} color="#B8860B" fill="#FFD700" strokeWidth={2} />
+          <Text style={styles.featuredText}>{t('successStories.featured')}</Text>
         </View>
       )}
 
@@ -61,9 +62,15 @@ export const SuccessStoryCard: React.FC<Props> = ({ story, liked, onLike, onPres
 
         <View style={styles.metaRow}>
           {formattedDate && (
-            <Text style={styles.meta}>🗓 {formattedDate}</Text>
+            <View style={styles.metaItem}>
+              <Calendar size={rs(12)} color={colors.textSecondary} strokeWidth={2} />
+              <Text style={styles.meta}>{formattedDate}</Text>
+            </View>
           )}
-          <Text style={styles.meta}>🐾 {story.litter_count} {t('successStories.litterCount')}</Text>
+          <View style={styles.metaItem}>
+            <PawPrint size={rs(12)} color={colors.textSecondary} strokeWidth={2} />
+            <Text style={styles.meta}>{story.litter_count} {t('successStories.litterCount')}</Text>
+          </View>
         </View>
 
         <View style={styles.footer}>
@@ -111,6 +118,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: 'rgba(255,215,0,0.95)',
     borderRadius: radius.full,
     paddingHorizontal: 10,
@@ -121,6 +131,7 @@ const styles = StyleSheet.create({
   title: { fontSize: rs(17), fontWeight: '800', color: colors.textPrimary },
   description: { fontSize: rs(13), color: colors.textSecondary, lineHeight: rs(19) },
   metaRow: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   meta: { fontSize: rs(12), color: colors.textMuted },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   statusBadge: {

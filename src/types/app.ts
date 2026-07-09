@@ -13,7 +13,6 @@ export type RootStackParamList = {
   Paywall: { featureKey?: string };
   Settings: undefined;
   WhoLikedYou: undefined;
-  UrgentMode: { petId: string };
   AdoptionListings: undefined;
   CreateAdoption: undefined;
   AdoptionDetail: { listingId: string };

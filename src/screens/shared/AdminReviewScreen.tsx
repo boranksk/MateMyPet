@@ -20,6 +20,8 @@ type ReviewItem = {
   title: string;
   subtitle: string;
   photos: string[];
+  description: string | null;
+  detailLines: string[];
 };
 
 type ReviewTab = 'pets' | 'adoption' | 'lost';
@@ -48,12 +50,44 @@ export const AdminReviewScreen: React.FC = () => {
 
   useEffect(() => { load(tab); }, [tab, load]);
 
+  const mark = (v: boolean | undefined) => (v ? '✓' : '✗');
+
   const items: ReviewItem[] =
     tab === 'pets'
-      ? pets.map((p) => ({ id: p.id, title: p.name, subtitle: `${p.species} · ${p.breed || '-'}`, photos: p.photos }))
+      ? pets.map((p) => ({
+          id: p.id,
+          title: p.name,
+          subtitle: `${t(`wizard.${p.species}`)} · ${p.breed || '-'} · ${t(`wizard.${p.gender}`)} · ${t(`wizard.${p.size}`)}`,
+          photos: p.photos,
+          description: p.bio,
+          detailLines: [
+            `${t('wizard.vaccineKarma')} ${mark(p.vaccine_karma)} · ${t('wizard.vaccineKuduz')} ${mark(p.vaccine_kuduz)} · ${t('wizard.vaccineLosemi')} ${mark(p.vaccine_losemi)}`,
+            `${t('petDetail.dewormed')} ${mark(p.is_dewormed)} · ${t('petDetail.neutered')} ${mark(p.is_neutered)}`,
+            ...(p.personality_tags.length > 0
+              ? [p.personality_tags.map((tag) => t(`wizard.${tag}`)).join(', ')]
+              : []),
+          ],
+        }))
       : tab === 'adoption'
-      ? adoptions.map((a) => ({ id: a.id, title: a.pet_name, subtitle: `${a.species} · ${a.city}`, photos: a.photos }))
-      : lostPets.map((l) => ({ id: l.id, title: l.pet_name, subtitle: `${l.species} · ${l.last_seen_address}`, photos: l.photos }));
+      ? adoptions.map((a) => ({
+          id: a.id,
+          title: a.pet_name,
+          subtitle: `${a.species} · ${a.breed || '-'} · ${a.city}`,
+          photos: a.photos,
+          description: a.description,
+          detailLines: [
+            ...(a.age_estimate ? [a.age_estimate] : []),
+            ...(a.is_from_shelter ? [a.shelter_name || t('adoption.fromShelter')] : []),
+          ],
+        }))
+      : lostPets.map((l) => ({
+          id: l.id,
+          title: l.pet_name,
+          subtitle: `${l.species} · ${l.breed || '-'} · ${l.last_seen_address}`,
+          photos: l.photos,
+          description: l.description,
+          detailLines: [`${l.last_seen_date} · ${l.contact_phone}`],
+        }));
 
   const handleApprove = async (item: ReviewItem) => {
     setSubmitting(true);
@@ -137,6 +171,12 @@ export const AdminReviewScreen: React.FC = () => {
               )}
               <Text style={styles.name}>{item.title}</Text>
               <Text style={styles.meta}>{item.subtitle}</Text>
+              {item.detailLines.map((line, idx) => (
+                <Text key={idx} style={styles.detailLine}>{line}</Text>
+              ))}
+              {item.description ? (
+                <Text style={styles.bio}>“{item.description}”</Text>
+              ) : null}
               <View style={styles.actions}>
                 <Button
                   label={t('moderation.approve')}
@@ -199,6 +239,8 @@ const styles = StyleSheet.create({
   photoPlaceholder: { backgroundColor: colors.inputBg, width: '100%' },
   name: { fontSize: rs(16), fontWeight: '700', color: colors.textPrimary, marginTop: 4 },
   meta: { fontSize: rs(13), color: colors.textSecondary },
+  detailLine: { fontSize: rs(12), color: colors.textSecondary },
+  bio: { fontSize: rs(13), color: colors.textPrimary, fontStyle: 'italic', lineHeight: rs(19), marginTop: 2 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 6 },
   approveBtn: { flex: 1, backgroundColor: colors.success },
   actionBtn: { flex: 1 },

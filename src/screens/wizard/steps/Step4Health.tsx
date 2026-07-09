@@ -22,6 +22,28 @@ interface Step4Props {
   onChange: (data: Partial<HealthData>) => void;
 }
 
+const ToggleRow: React.FC<{
+  label: string;
+  sub: string;
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+}> = ({ label, sub, value, onValueChange }) => (
+  <View style={styles.toggleRow}>
+    <View style={styles.toggleInfo}>
+      <Text style={styles.toggleLabel}>{label}</Text>
+      <Text style={styles.toggleSub}>{sub}</Text>
+    </View>
+    <Switch
+      value={value}
+      onValueChange={onValueChange}
+      trackColor={{ false: colors.textMuted, true: colors.primary }}
+      ios_backgroundColor={colors.textMuted}
+      thumbColor={colors.white}
+      accessibilityLabel={label}
+    />
+  </View>
+);
+
 export const Step4Health: React.FC<Step4Props> = ({ data, onChange }) => {
   const { t } = useTranslation();
 
@@ -29,27 +51,6 @@ export const Step4Health: React.FC<Step4Props> = ({ data, onChange }) => {
     const uri = await pickDocument();
     if (uri) onChange({ vetCertificateUri: uri });
   };
-
-  const ToggleRow: React.FC<{
-    label: string;
-    sub: string;
-    value: boolean;
-    onValueChange: (v: boolean) => void;
-  }> = ({ label, sub, value, onValueChange }) => (
-    <View style={styles.toggleRow}>
-      <View style={styles.toggleInfo}>
-        <Text style={styles.toggleLabel}>{label}</Text>
-        <Text style={styles.toggleSub}>{sub}</Text>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ false: colors.border, true: colors.primary }}
-        thumbColor={colors.white}
-        accessibilityLabel={label}
-      />
-    </View>
-  );
 
   return (
     <ScrollView contentContainerStyle={styles.container}>

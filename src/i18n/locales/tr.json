@@ -27,6 +27,7 @@
     "login": "Giriş Yap",
     "signup": "Kayıt Ol",
     "logout": "Çıkış Yap",
+    "logoutConfirm": "Çıkış yapmak istediğine emin misin?",
     "email": "E-posta",
     "password": "Şifre",
     "emailPlaceholder": "ornek@email.com",
@@ -256,7 +257,7 @@
     "city": "Şehir",
     "cityPlaceholder": "Şehriniz",
     "bio": "Hakkında",
-    "bioPlaceholder": "Kendiniz ve evcil hayvanınız hakkında kısa bir şeyler yazın",
+    "bioPlaceholder": "Evcil hayvanın hakkında kısa bir şeyler yaz (huyu, sevdikleri, alışkanlıkları...)",
     "ownerPhoto": "Profil Fotoğrafı",
     "uploadOwnerPhoto": "Fotoğraf Yükle",
     "completeProfile": "Profili Tamamla"
@@ -274,7 +275,11 @@
     "monthsOld": "aylık",
     "swipeLimitReached": "Günlük kaydırma limitine ulaştın",
     "upgradeToPremium": "Premium'a geç",
-    "distance": "km uzakta"
+    "distance": "km uzakta",
+    "matchTitle": "Eşleşme!",
+    "superMatchTitle": "Süper Eşleşme!",
+    "matchBody": "{{name}} ile eşleştin!",
+    "swipeLimitHint": "Yarın tekrar gel veya Premium'a geç"
   },
   "filters": {
     "title": "Filtreler",
@@ -303,6 +308,7 @@
   "chat": {
     "typingIndicator": "yazıyor...",
     "messagePlaceholder": "Mesaj yaz...",
+    "send": "Gönder",
     "sendImage": "Fotoğraf Gönder",
     "scheduleMeetup": "Buluşma Planla",
     "today": "Bugün",
@@ -330,6 +336,8 @@
     "editProfile": "Profili Düzenle",
     "addPet": "Yeni Evcil Hayvan Ekle",
     "myPets": "Evcil Hayvanlarım",
+    "noPets": "Şu anda evcil hayvanınız yok.",
+    "activeBadge": "Aktif",
     "stats": "İstatistikler",
     "matches": "Eşleşme",
     "superlikesReceived": "Süper Beğeni",
@@ -597,6 +605,7 @@
     "title": "Acil Eşleşme Modu",
     "activate": "Acil Modu Aktifleştir",
     "deactivate": "Acil Modu Kapat",
+    "limitReached": "Aynı anda yalnızca bir evcil hayvanın için Acil Mod aktif olabilir. Önce diğerini kapat.",
     "confirm": "Onayla",
     "duration": "14 gün boyunca aktif kalır",
     "expires": "Bitiş",
@@ -688,6 +697,7 @@
     "lastSeenHint": "Adres veya konum bilgisi girin",
     "contactPhone": "İletişim Telefonu",
     "reward": "Ödül Miktarı (₺)",
+    "rewardLabel": "Ödül",
     "submit": "İlanı Yayınla",
     "empty": "Henüz kayıp ilanı yok",
     "emptyHint": "Topluluk olarak kayıp hayvanlara yardım edelim",

@@ -11,6 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MailCheck } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -85,7 +86,9 @@ export const VerifyEmailScreen: React.FC = () => {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.kav}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <Text style={styles.logo}>📧</Text>
+            <View style={styles.logoCircle}>
+              <MailCheck size={rs(40)} color={colors.primary} strokeWidth={2} />
+            </View>
             <Text style={styles.title}>{t('auth.verifyEmailTitle')}</Text>
             <Text style={styles.subtitle}>{t('auth.verifyEmailSubtitle', { email })}</Text>
           </View>
@@ -136,7 +139,15 @@ const styles = StyleSheet.create({
   kav: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 40 },
   header: { alignItems: 'center', paddingTop: 40, paddingBottom: 32 },
-  logo: { fontSize: rs(56), marginBottom: 12 },
+  logoCircle: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
   title: { fontSize: rs(26), fontWeight: '800', color: colors.textPrimary, textAlign: 'center' },
   subtitle: { fontSize: rs(15), color: colors.textSecondary, marginTop: 6, textAlign: 'center' },
   form: { gap: 16 },

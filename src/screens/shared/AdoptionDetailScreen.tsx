@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronLeft, Phone, MapPin } from 'lucide-react-native';
+import { ChevronLeft, Phone, MapPin, Home, Landmark } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import { AdoptionListing } from '../../types/database';
 import { getAdoptionListingById } from '../../api/adoption';
@@ -61,7 +61,8 @@ export const AdoptionDetailScreen: React.FC = () => {
         )}
 
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>🏠 {t('adoption.badge')}</Text>
+          <Home size={rs(13)} color={colors.adoption} strokeWidth={2.25} />
+          <Text style={styles.badgeText}>{t('adoption.badge')}</Text>
         </View>
 
         <View style={styles.card}>
@@ -73,7 +74,8 @@ export const AdoptionDetailScreen: React.FC = () => {
           {listing.breed && <Text style={styles.breed}>{listing.breed}</Text>}
           {listing.is_from_shelter && listing.shelter_name && (
             <View style={styles.shelterBadge}>
-              <Text style={styles.shelterText}>🏛 {listing.shelter_name}</Text>
+              <Landmark size={rs(12)} color={colors.secondaryDark} strokeWidth={2.25} />
+              <Text style={styles.shelterText}>{listing.shelter_name}</Text>
             </View>
           )}
         </View>
@@ -105,14 +107,14 @@ const styles = StyleSheet.create({
   scroll: { padding: 16, gap: 12 },
   scrollTablet: { maxWidth: 600, alignSelf: 'center', width: '100%' },
   hero: { width: '100%', height: 280, borderRadius: radius.xl, overflow: 'hidden' },
-  badge: { backgroundColor: 'rgba(108,99,255,0.12)', alignSelf: 'flex-start', borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(108,99,255,0.12)', alignSelf: 'flex-start', borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
   badgeText: { fontSize: rs(12), fontWeight: '700', color: '#6C63FF' },
   card: { backgroundColor: colors.white, borderRadius: radius.lg, padding: 16, gap: 8, ...shadow.soft },
   petName: { fontSize: rs(22), fontWeight: '800', color: colors.textPrimary },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   infoText: { fontSize: rs(13), color: colors.textSecondary },
   breed: { fontSize: rs(14), color: colors.textSecondary },
-  shelterBadge: { backgroundColor: `${colors.secondary}12`, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' },
+  shelterBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: `${colors.secondary}12`, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' },
   shelterText: { fontSize: rs(12), color: colors.secondary, fontWeight: '600' },
   sectionTitle: { fontSize: rs(14), fontWeight: '700', color: colors.textPrimary },
   description: { fontSize: rs(14), color: colors.textSecondary, lineHeight: rs(22) },

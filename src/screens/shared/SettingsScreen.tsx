@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronRight, Camera, MapPin, ShieldCheck, Users as UsersIcon } from 'lucide-react-native';
+import { ChevronRight, Camera, MapPin, ShieldCheck, Users as UsersIcon, Crown } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import appJson from '../../../app.json';
 import i18n from '../../i18n';
@@ -209,7 +209,7 @@ export const SettingsScreen: React.FC = () => {
             label={t('location.changePassport')}
             onPress={() => requirePremium('change_location', () => navigation.navigate('ChangeLocation'))}
           >
-            {!isPremium && <Text style={styles.premiumTag}>👑</Text>}
+            {!isPremium && <Crown size={rs(14)} color={colors.superlike} strokeWidth={2.25} />}
           </Row>
         </View>
 
@@ -229,7 +229,8 @@ export const SettingsScreen: React.FC = () => {
                   <Switch
                     value={pet.is_active}
                     onValueChange={(v) => handleTogglePetActive(pet.id, v)}
-                    trackColor={{ false: colors.border, true: colors.primary }}
+                    trackColor={{ false: colors.textMuted, true: colors.primary }}
+                    ios_backgroundColor={colors.textMuted}
                     thumbColor={colors.white}
                     accessibilityLabel={`${pet.name} ${t('settings.visibleHint')}`}
                   />

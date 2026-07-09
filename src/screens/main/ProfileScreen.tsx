@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,9 +9,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Settings, Star, Heart, Plus, ChevronRight, FlaskConical, Flame, Eye, Home, AlertTriangle } from 'lucide-react-native';
+import { Settings, Star, Heart, Plus, ChevronRight, FlaskConical, Flame, Eye, Home, AlertTriangle, Crown, Trophy, Award } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import { Pet } from '../../types/database';
 import { Image } from 'expo-image';
@@ -42,18 +42,24 @@ export const ProfileScreen: React.FC = () => {
   const shareCardRef = useRef<View>(null);
   const [urgentPet, setUrgentPet] = useState<Pet | null>(null);
 
-  useEffect(() => { loadMyPets(); }, []);
+  // Reload on every focus so moderation status changes (admin approvals) show up
+  useFocusEffect(useCallback(() => { loadMyPets(); }, []));
 
   const handleUrgentToggle = (pet: Pet) => {
     if (!isPremium) {
       showPaywall('urgent_mode');
       return;
     }
+    // Only one pet can be in urgent mode at a time
+    if (!pet.is_urgent && myPets.some((p) => p.is_urgent && p.id !== pet.id)) {
+      Alert.alert(t('urgent.title'), t('urgent.limitReached'));
+      return;
+    }
     setUrgentPet(pet);
   };
 
   const handleLogout = async () => {
-    Alert.alert(t('auth.logout'), t('auth.deleteAccountConfirm').replace('hesabınızı silmek', 'çıkış yapmak').replace('Bu işlem geri alınamaz.', ''), [
+    Alert.alert(t('auth.logout'), t('auth.logoutConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('auth.logout'),
@@ -104,10 +110,16 @@ export const ProfileScreen: React.FC = () => {
         )}
 
         <Text style={styles.sectionTitle}>{t('profile.myPets')}</Text>
+        {myPets.length === 0 && (
+          <Text style={styles.noPetsText}>{t('profile.noPets')}</Text>
+        )}
         {myPets.map((pet) => (
-          <View key={pet.id}>
+          <View
+            key={pet.id}
+            style={[styles.petCard, pet.id === activePet?.id && styles.petRowActive, pet.is_urgent && styles.petRowUrgent]}
+          >
             <TouchableOpacity
-              style={[styles.petRow, pet.id === activePet?.id && styles.petRowActive, pet.is_urgent && styles.petRowUrgent]}
+              style={styles.petRow}
               onPress={() => setActivePet(pet)}
               accessibilityLabel={pet.name}
             >
@@ -122,7 +134,11 @@ export const ProfileScreen: React.FC = () => {
                 )}
                 {pet.is_urgent && <UrgentBadge size="small" />}
               </View>
-              {pet.id === activePet?.id && <Badge label="Aktif" variant="primary" />}
+              {pet.moderation_status === 'pending' ? (
+                <Badge label={t('moderation.pendingBadge')} variant="warning" />
+              ) : pet.moderation_status !== 'rejected' && pet.id === activePet?.id ? (
+                <Badge label={t('profile.activeBadge')} variant="primary" />
+              ) : null}
               {pet.personality_type && (
                 <PersonalityBadge personalityType={pet.personality_type} size="medium" />
               )}
@@ -131,11 +147,6 @@ export const ProfileScreen: React.FC = () => {
               </TouchableOpacity>
             </TouchableOpacity>
 
-            {pet.moderation_status === 'pending' && (
-              <View style={styles.moderationRow}>
-                <Badge label={t('moderation.pendingBadge')} variant="warning" />
-              </View>
-            )}
             {pet.moderation_status === 'rejected' && (
               <TouchableOpacity
                 style={styles.moderationRow}
@@ -148,19 +159,21 @@ export const ProfileScreen: React.FC = () => {
               </TouchableOpacity>
             )}
 
-            {/* Urgent mode toggle */}
-            <TouchableOpacity
-              style={[styles.urgentToggle, pet.is_urgent && styles.urgentToggleActive]}
-              onPress={() => handleUrgentToggle(pet)}
-              accessibilityLabel={t(pet.is_urgent ? 'urgent.deactivate' : 'urgent.activate')}
-              accessibilityRole="button"
-            >
-              <Flame size={14} color={pet.is_urgent ? colors.white : '#FF4500'} />
-              <Text style={[styles.urgentToggleText, pet.is_urgent && styles.urgentToggleTextActive]}>
-                {t(pet.is_urgent ? 'urgent.deactivate' : 'urgent.activate')}
-              </Text>
-              {!isPremium && <Text style={styles.premiumTag}>👑</Text>}
-            </TouchableOpacity>
+            {/* Urgent mode toggle — only for approved pets (others aren't visible in Discover) */}
+            {pet.moderation_status === 'approved' && (
+              <TouchableOpacity
+                style={[styles.urgentToggle, pet.is_urgent && styles.urgentToggleActive]}
+                onPress={() => handleUrgentToggle(pet)}
+                accessibilityLabel={t(pet.is_urgent ? 'urgent.deactivate' : 'urgent.activate')}
+                accessibilityRole="button"
+              >
+                <Flame size={14} color={pet.is_urgent ? colors.white : '#FF4500'} />
+                <Text style={[styles.urgentToggleText, pet.is_urgent && styles.urgentToggleTextActive]}>
+                  {t(pet.is_urgent ? 'urgent.deactivate' : 'urgent.activate')}
+                </Text>
+                {!isPremium && <Crown size={rs(14)} color={colors.superlike} strokeWidth={2.25} />}
+              </TouchableOpacity>
+            )}
           </View>
         ))}
 
@@ -173,7 +186,7 @@ export const ProfileScreen: React.FC = () => {
         >
           <Eye size={18} color={colors.secondary} />
           <Text style={styles.whoLikedText}>{t('whoLikedYou.title')}</Text>
-          {!isPremium && <Text style={styles.premiumTag}>👑</Text>}
+          {!isPremium && <Crown size={rs(14)} color={colors.superlike} strokeWidth={2.25} />}
         </TouchableOpacity>
 
         {/* Personality test button for active pet */}
@@ -237,7 +250,9 @@ export const ProfileScreen: React.FC = () => {
           accessibilityLabel={t('contests.title')}
           accessibilityRole="button"
         >
-          <Text style={styles.successStoriesEmoji}>🏆</Text>
+          <View style={[styles.entryIconCircle, { backgroundColor: colors.warningSoft }]}>
+            <Trophy size={rs(20)} color={colors.warning} strokeWidth={2} />
+          </View>
           <View style={styles.successStoriesInfo}>
             <Text style={styles.successStoriesTitle}>{t('contests.title')}</Text>
             <Text style={styles.successStoriesSubtitle}>{t('contests.subtitle')}</Text>
@@ -252,7 +267,9 @@ export const ProfileScreen: React.FC = () => {
           accessibilityLabel={t('successStories.title')}
           accessibilityRole="button"
         >
-          <Text style={styles.successStoriesEmoji}>🏆</Text>
+          <View style={[styles.entryIconCircle, { backgroundColor: colors.secondarySoft }]}>
+            <Award size={rs(20)} color={colors.secondaryDark} strokeWidth={2} />
+          </View>
           <View style={styles.successStoriesInfo}>
             <Text style={styles.successStoriesTitle}>{t('successStories.title')}</Text>
             <Text style={styles.successStoriesSubtitle}>{t('successStories.subtitle')}</Text>
@@ -314,14 +331,16 @@ const styles = StyleSheet.create({
   statDivider: { width: 1, backgroundColor: colors.border, marginVertical: 4 },
   premiumBtn: {},
   sectionTitle: { fontSize: rs(16), fontWeight: '700', color: colors.textPrimary, marginTop: 8 },
-  petRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white, borderRadius: radius.md, padding: 12, ...shadow.soft },
+  petCard: { backgroundColor: colors.white, borderRadius: radius.md, padding: 12, gap: 10, ...shadow.soft },
+  petRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   petRowActive: { borderWidth: 2, borderColor: colors.primary },
   petInfo: { flex: 1, gap: 2 },
   petName: { fontSize: rs(16), fontWeight: '600', color: colors.textPrimary },
   petPersonality: { fontSize: rs(12), color: colors.textSecondary, fontWeight: '500' },
   editBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   petRowUrgent: { borderWidth: 2, borderColor: '#FF4500' },
-  moderationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -8, marginLeft: 60, marginBottom: 4 },
+  noPetsText: { fontSize: rs(14), color: colors.textSecondary, paddingVertical: 8 },
+  moderationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: 60 },
   moderationLink: { fontSize: rs(12), fontWeight: '600', color: colors.danger, textDecorationLine: 'underline' },
   urgentToggle: {
     flexDirection: 'row',
@@ -330,11 +349,9 @@ const styles = StyleSheet.create({
     backgroundColor: `rgba(255,69,0,0.08)`,
     borderRadius: radius.sm,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 8,
     alignSelf: 'flex-start',
-    marginTop: -8,
     marginLeft: 60,
-    marginBottom: 4,
   },
   urgentToggleActive: { backgroundColor: '#FF4500' },
   urgentToggleText: { fontSize: rs(12), fontWeight: '600', color: '#FF4500' },
@@ -372,7 +389,13 @@ const styles = StyleSheet.create({
     padding: 14,
     ...shadow.soft,
   },
-  successStoriesEmoji: { fontSize: rs(24) },
+  entryIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   successStoriesInfo: { flex: 1 },
   successStoriesTitle: { fontSize: rs(15), fontWeight: '700', color: colors.textPrimary },
   successStoriesSubtitle: { fontSize: rs(12), color: colors.textSecondary, marginTop: 1 },

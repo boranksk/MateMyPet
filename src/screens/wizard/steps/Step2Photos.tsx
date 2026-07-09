@@ -6,7 +6,7 @@ import { Plus, X } from 'lucide-react-native';
 import { colors } from '../../../theme/colors';
 import { rs } from '../../../hooks/useResponsive';
 import { radius } from '../../../theme/spacing';
-import { pickImage } from '../../../utils/image';
+import { pickImages } from '../../../utils/image';
 
 const MAX_PHOTOS = 6;
 
@@ -23,8 +23,8 @@ export const Step2Photos: React.FC<Step2Props> = ({ photos, onChange }) => {
       Alert.alert('', t('wizard.maxPhotos'));
       return;
     }
-    const uri = await pickImage();
-    if (uri) onChange([...photos, uri]);
+    const uris = await pickImages(MAX_PHOTOS - photos.length);
+    if (uris.length > 0) onChange([...photos, ...uris]);
   };
 
   const handleRemove = (idx: number) => {

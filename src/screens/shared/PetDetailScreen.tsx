@@ -58,7 +58,14 @@ export const PetDetailScreen: React.FC = () => {
               <PersonalityBadge personalityType={pet.personality_type} size="medium" />
             )}
           </View>
-          {pet.breed && <Text style={styles.breed}>{pet.breed}</Text>}
+          <Text style={styles.breed}>
+            {[
+              pet.breed ? t(`wizard.breeds.${pet.breed}`, { defaultValue: pet.breed }) : null,
+              t(`wizard.${pet.gender}`),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
 
           {pet.bio && (
             <View style={styles.section}>
