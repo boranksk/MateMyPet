@@ -303,7 +303,9 @@
     "messages": "Messages",
     "noMatches": "No matches yet",
     "noMatchesHint": "Start swiping in the Discover screen",
-    "startDiscover": "Start Discovering"
+    "startDiscover": "Start Discovering",
+    "photoMessage": "📷 Photo",
+    "noMessagesYet": "No messages yet"
   },
   "chat": {
     "typingIndicator": "typing...",
@@ -502,6 +504,7 @@
   },
   "contests": {
     "title": "Cuteness Contest",
+    "tabLabel": "Contests",
     "subtitle": "Enter your pet, collect votes and win!",
     "upcoming": "Upcoming",
     "submissions": "Open",
@@ -547,9 +550,13 @@
     "personality": "Personality",
     "health": "Health",
     "vaccinated": "Vaccinated",
+    "coreVaccines": "Core Vaccines",
+    "rabiesVaccine": "Rabies Vaccine",
     "dewormed": "Deworming",
     "neutered": "Neutered/Spayed",
+    "status": "Status",
     "owner": "Owner",
+    "gallery": "Gallery",
     "like": "Like",
     "pass": "Pass",
     "superlike": "Super Like"
@@ -722,7 +729,8 @@
     "deleteConfirm": "Delete this story?",
     "doubleTapLike": "Double-tap to like",
     "views": "views",
-    "loadError": "Could not load stories."
+    "loadError": "Could not load stories.",
+    "follow": "Follow"
   },
   "successStories": {
     "title": "Success Stories",

@@ -45,6 +45,7 @@ export type MainTabParamList = {
   Discover: undefined;
   Stories: undefined;
   Matches: undefined;
+  Contests: undefined;
   Profile: undefined;
 };
 

@@ -13,11 +13,10 @@ import ReAnimated, {
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
-import { MapPin } from 'lucide-react-native';
+import { MapPin, PawPrint, CheckCircle } from 'lucide-react-native';
 import { Pet } from '../../types/database';
 import { StampOverlay } from './StampOverlay';
 import { CompatibilityBadge } from '../common/CompatibilityBadge';
-import { PersonalityBadge } from '../personality/PersonalityBadge';
 import { UrgentBadge } from '../common/UrgentBadge';
 import { colors } from '../../theme/colors';
 import { shadow } from '../../theme/spacing';
@@ -160,31 +159,33 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
             </View>
           )}
 
-          {/* Top-right overlays: compatibility badge + personality badge */}
+          {/* Top-right overlay: compatibility pill */}
           <View style={styles.topRightBadges}>
             <CompatibilityBadge
               targetPet={pet}
               distanceKm={distanceKm}
               onPress={onCompatibilityPress}
-              size={54}
             />
-            {pet.personality_type && (
-              <PersonalityBadge personalityType={pet.personality_type} size="small" />
-            )}
           </View>
 
           <View style={styles.info}>
-            <Text style={styles.name}>
-              {pet.name}, <Text style={styles.age}>{age}</Text>
-            </Text>
-            <Text style={styles.breed}>
-              {[
-                pet.breed ? t(`wizard.breeds.${pet.breed}`, { defaultValue: pet.breed }) : null,
-                t(`wizard.${pet.gender}`),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
+            <View style={styles.nameRow}>
+              <Text style={styles.name}>
+                {pet.name}, <Text style={styles.age}>{age}</Text>
+              </Text>
+              {pet.is_verified && <CheckCircle size={rs(18)} color={colors.secondary} fill={colors.secondary} strokeWidth={0} />}
+            </View>
+            <View style={styles.breedRow}>
+              <PawPrint size={rs(13)} color="rgba(255,255,255,0.85)" strokeWidth={2.25} />
+              <Text style={styles.breed}>
+                {[
+                  pet.breed ? t(`wizard.breeds.${pet.breed}`, { defaultValue: pet.breed }) : null,
+                  t(`wizard.${pet.gender}`),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </View>
             {distanceKm != null && (
               <View style={styles.distanceRow}>
                 <MapPin size={rs(13)} color="rgba(255,255,255,0.85)" strokeWidth={2.25} />
@@ -261,9 +262,11 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   info: { position: 'absolute', bottom: 20, left: 16, right: 16 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { fontSize: rs(26), fontWeight: '800', color: colors.white },
   age: { fontSize: rs(22), fontWeight: '600' },
-  breed: { fontSize: rs(15), color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  breedRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  breed: { fontSize: rs(15), color: 'rgba(255,255,255,0.85)' },
   distanceRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   distance: { fontSize: rs(13), color: 'rgba(255,255,255,0.85)' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },

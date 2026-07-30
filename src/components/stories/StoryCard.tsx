@@ -9,11 +9,13 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { Heart } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { PetStory } from '../../types/database';
 import { StoryActions } from './StoryActions';
 import { PetAvatar } from '../common/PetAvatar';
 import { colors } from '../../theme/colors';
 import { rs } from '../../hooks/useResponsive';
+import { radius } from '../../theme/spacing';
 
 const { width, height } = Dimensions.get('window');
 
@@ -25,6 +27,7 @@ interface Props {
 }
 
 export const StoryCard: React.FC<Props> = ({ story, liked, onLike, onShare }) => {
+  const { t } = useTranslation();
   const heartScale = useRef(new Animated.Value(0)).current;
   const heartOpacity = useRef(new Animated.Value(0)).current;
   const lastTapRef = useRef<number>(0);
@@ -52,7 +55,7 @@ export const StoryCard: React.FC<Props> = ({ story, liked, onLike, onShare }) =>
     lastTapRef.current = now;
   }, [liked, onLike, showHeartAnimation]);
 
-  const pet = (story as PetStory & { pet?: { name: string; photos: string[] } }).pet;
+  const pet = (story as PetStory & { pet?: { name: string; photos: string[]; owner?: { display_name: string | null } } }).pet;
 
   return (
     <TouchableWithoutFeedback onPress={handleDoubleTap}>
@@ -79,9 +82,14 @@ export const StoryCard: React.FC<Props> = ({ story, liked, onLike, onShare }) =>
             />
           )}
           <View style={styles.petTextGroup}>
-            {pet && <Text style={styles.petName}>{pet.name}</Text>}
+            <View style={styles.petNameRow}>
+              {pet && <Text style={styles.petName}>{pet.name}</Text>}
+              <View style={styles.followBtn}>
+                <Text style={styles.followBtnText}>{t('stories.follow')}</Text>
+              </View>
+            </View>
             <Text style={styles.timeAgo}>
-              {formatRelativeTime(story.created_at)}
+              {[pet?.owner?.display_name, formatRelativeTime(story.created_at)].filter(Boolean).join(' · ')}
             </Text>
           </View>
           {story.is_permanent ? null : (
@@ -163,7 +171,16 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   petTextGroup: { gap: 1 },
+  petNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   petName: { fontSize: rs(15), fontWeight: '700', color: colors.white },
+  followBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.white,
+  },
+  followBtnText: { fontSize: rs(11), fontWeight: '700', color: colors.white },
   timeAgo: { fontSize: rs(12), color: 'rgba(255,255,255,0.75)' },
   tempBadge: {
     backgroundColor: 'rgba(255,255,255,0.2)',

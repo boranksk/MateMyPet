@@ -22,7 +22,7 @@ export const setPetActive = async (petId: string, isActive: boolean): Promise<vo
 export const getPetById = async (petId: string): Promise<Pet | null> => {
   const { data, error } = await supabase
     .from('pets')
-    .select('*')
+    .select('*, owner:users(display_name, avatar_url, city)')
     .eq('id', petId)
     .single();
   if (error) return null;

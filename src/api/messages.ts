@@ -9,7 +9,23 @@ export const getMatches = async (petIds: string[]): Promise<Match[]> => {
     .or(petIds.map((id) => `pet1_id.eq.${id},pet2_id.eq.${id}`).join(','))
     .order('last_message_at', { ascending: false, nullsFirst: false });
   if (error) throw error;
-  return (data ?? []) as Match[];
+  const matches = (data ?? []) as Match[];
+
+  const matchIds = matches.filter((m) => m.last_message_at).map((m) => m.id);
+  if (matchIds.length === 0) return matches;
+
+  const { data: recentMessages } = await supabase
+    .from('messages')
+    .select('match_id, content, message_type, sender_id, is_read')
+    .in('match_id', matchIds)
+    .order('created_at', { ascending: false });
+
+  const latestByMatch = new Map<string, Match['last_message']>();
+  (recentMessages ?? []).forEach((m) => {
+    if (!latestByMatch.has(m.match_id)) latestByMatch.set(m.match_id, m);
+  });
+
+  return matches.map((m) => ({ ...m, last_message: latestByMatch.get(m.id) }));
 };
 
 export const getMessages = async (matchId: string): Promise<Message[]> => {

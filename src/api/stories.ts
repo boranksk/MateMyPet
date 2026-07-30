@@ -8,7 +8,7 @@ export const getStories = async (
 ): Promise<PetStory[]> => {
   let query = supabase
     .from('pet_stories')
-    .select('*, pet:pets(*)')
+    .select('*, pet:pets(*, owner:users(display_name))')
     .or('is_permanent.eq.true,expires_at.gt.' + new Date().toISOString())
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1);

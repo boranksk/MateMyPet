@@ -67,8 +67,8 @@ export const CompatibilityBreakdown: React.FC<Props> = ({
     <View style={styles.container}>
       <Text style={styles.title}>{t('compatibility.breakdownTitle')}</Text>
 
-      {/* Overall score ring */}
-      <View style={styles.ringRow}>
+      <View style={styles.row}>
+        {/* Overall score ring */}
         <View style={styles.ringWrapper}>
           <Svg width={RING_SIZE} height={RING_SIZE}>
             <Circle
@@ -97,24 +97,25 @@ export const CompatibilityBreakdown: React.FC<Props> = ({
             </View>
           </View>
         </View>
-      </View>
 
-      {/* Factor bars */}
-      {FACTORS.map(({ key, i18nKey }) => {
-        const score = result.breakdown[key];
-        const barColor = getCompatibilityColor(score);
-        return (
-          <View key={key} style={styles.factorRow}>
-            <Text style={styles.factorLabel}>{t(i18nKey)}</Text>
-            <View style={styles.barTrack}>
-              <View
-                style={[styles.barFill, { width: `${score}%`, backgroundColor: barColor }]}
-              />
-            </View>
-            <Text style={[styles.factorScore, { color: barColor }]}>{score}</Text>
-          </View>
-        );
-      })}
+        {/* Factor bars */}
+        <View style={styles.bars}>
+          {FACTORS.map(({ key, i18nKey }) => {
+            const score = result.breakdown[key];
+            const barColor = getCompatibilityColor(score);
+            return (
+              <View key={key} style={styles.factorRow}>
+                <Text style={styles.factorLabel}>{t(i18nKey)}</Text>
+                <View style={styles.barTrack}>
+                  <View
+                    style={[styles.barFill, { width: `${score}%`, backgroundColor: barColor }]}
+                  />
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      </View>
     </View>
   );
 };
@@ -128,7 +129,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   mismatchText: { fontSize: rs(14), color: colors.danger, textAlign: 'center' },
-  ringRow: { alignItems: 'center', paddingVertical: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   ringWrapper: { width: RING_SIZE, height: RING_SIZE },
   ringCenter: {
     flex: 1,
@@ -138,24 +139,18 @@ const styles = StyleSheet.create({
   },
   ringScore: { fontSize: rs(22), fontWeight: '800', textAlign: 'center' },
   ringLabel: { fontSize: rs(10), fontWeight: '600', textAlign: 'center', marginTop: 2 },
-  factorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
+  bars: { flex: 1, gap: 10 },
+  factorRow: { gap: 4 },
   factorLabel: {
-    width: 76,
     fontSize: rs(12),
     color: colors.textSecondary,
     fontWeight: '500',
   },
   barTrack: {
-    flex: 1,
     height: 8,
     borderRadius: 4,
     backgroundColor: colors.inputBg,
     overflow: 'hidden',
   },
   barFill: { height: '100%', borderRadius: 4 },
-  factorScore: { width: 28, fontSize: rs(12), fontWeight: '700', textAlign: 'right' },
 });

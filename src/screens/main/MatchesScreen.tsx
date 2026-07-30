@@ -9,7 +9,7 @@ import {
   ListRenderItemInfo,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PawPrint, HeartHandshake, ShieldCheck, ShieldAlert } from 'lucide-react-native';
+import { PawPrint, HeartHandshake, ShieldCheck, ShieldAlert, Settings } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -21,6 +21,7 @@ import { colors } from '../../theme/colors';
 import { rs, isTablet } from '../../hooks/useResponsive';
 import { useMatches } from '../../hooks/useMatches';
 import { usePets } from '../../hooks/usePets';
+import { useAuthStore } from '../../store/authStore';
 import { formatMessageTime } from '../../utils/date';
 
 export const MatchesScreen: React.FC = () => {
@@ -28,6 +29,20 @@ export const MatchesScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { matches, loadMatches } = useMatches();
   const { activePet, myPets } = usePets();
+  const myUserId = useAuthStore((s) => s.supabaseUser?.id);
+
+  const getPreview = (match: Match): { text: string; unread: boolean } => {
+    const lastMessage = match.last_message;
+    if (!lastMessage) return { text: t('matches.noMessagesYet'), unread: false };
+    const text =
+      lastMessage.message_type === 'meetup'
+        ? t('chat.meetupProposal')
+        : lastMessage.message_type === 'image'
+          ? t('matches.photoMessage')
+          : lastMessage.content ?? '';
+    const unread = !lastMessage.is_read && lastMessage.sender_id !== myUserId;
+    return { text, unread };
+  };
 
   useEffect(() => { loadMatches(); }, []);
 
@@ -82,10 +97,19 @@ export const MatchesScreen: React.FC = () => {
     });
   };
 
+  const renderHeader = () => (
+    <View style={styles.header}>
+      <Text style={styles.title}>{t('matches.title')}</Text>
+      <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={styles.settingsBtn} accessibilityLabel={t('profile.settings')} accessibilityRole="button">
+        <Settings size={rs(22)} color={colors.textPrimary} />
+      </TouchableOpacity>
+    </View>
+  );
+
   if (matches.length === 0) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}><Text style={styles.title}>{t('matches.title')}</Text></View>
+        {renderHeader()}
         {renderSystemRow()}
         <EmptyState
           title={t('matches.noMatches')}
@@ -102,16 +126,23 @@ export const MatchesScreen: React.FC = () => {
     const other = getOtherPet(item);
     if (!other) return null;
     const isOld = item.created_at && new Date(item.created_at).getTime() < TWO_MONTHS_AGO;
+    const { text: previewText, unread } = getPreview(item);
     return (
       <View>
         <TouchableOpacity style={styles.convRow} onPress={() => openChat(item)} accessibilityLabel={other.name}>
           <PetAvatar uri={other.photos[0] ?? null} name={other.name} size={56} />
           <View style={styles.convInfo}>
-            <Text style={styles.convName}>{other.name}</Text>
-            <Text style={styles.convPreview} numberOfLines={1}>
-              {item.last_message_at ? formatMessageTime(item.last_message_at) : ''}
+            <View style={styles.convTopRow}>
+              <Text style={styles.convName}>{other.name}</Text>
+              {item.last_message_at && (
+                <Text style={styles.convTime}>{formatMessageTime(item.last_message_at)}</Text>
+              )}
+            </View>
+            <Text style={[styles.convPreview, unread && styles.convPreviewUnread]} numberOfLines={1}>
+              {previewText}
             </Text>
           </View>
+          {unread && <View style={styles.unreadDot} />}
         </TouchableOpacity>
         {isOld && (
           <TouchableOpacity
@@ -130,7 +161,7 @@ export const MatchesScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}><Text style={styles.title}>{t('matches.title')}</Text></View>
+      {renderHeader()}
       <ScrollView showsVerticalScrollIndicator={false}>
         {renderSystemRow()}
         {newMatches.length > 0 && (
@@ -164,17 +195,22 @@ export const MatchesScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { paddingHorizontal: 20, paddingVertical: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12 },
   title: { fontSize: rs(22), fontWeight: '800', color: colors.textPrimary },
+  settingsBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   sectionTitle: { fontSize: rs(15), fontWeight: '700', color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   newMatchList: { paddingHorizontal: 20, gap: 16, paddingBottom: 8 },
   convRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 14 },
+  convTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  convTime: { fontSize: rs(12), color: colors.textMuted },
+  unreadDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
   systemRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 14 },
   systemAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: `${colors.secondary}20`, alignItems: 'center', justifyContent: 'center' },
   systemAvatarRejected: { backgroundColor: `${colors.danger}20` },
   convInfo: { flex: 1 },
   convName: { fontSize: rs(16), fontWeight: '700', color: colors.textPrimary },
   convPreview: { fontSize: rs(13), color: colors.textSecondary, marginTop: 2 },
+  convPreviewUnread: { color: colors.textPrimary, fontWeight: '600' },
   puppyNewsBtn: {
     flexDirection: 'row',
     alignItems: 'center',

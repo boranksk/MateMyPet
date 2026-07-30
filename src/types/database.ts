@@ -111,6 +111,8 @@ export interface Pet {
   /** Computed client-side from the owner's location, not a DB column. */
   distance_km?: number | null;
   created_at: string;
+  /** Joined from `users` for display purposes, not a DB column on `pets`. */
+  owner?: { display_name: string | null; avatar_url: string | null; city: string | null };
 }
 
 export interface Swipe {
@@ -129,6 +131,8 @@ export interface Match {
   last_message_at: string | null;
   pet1?: Pet;
   pet2?: Pet;
+  /** Joined from `messages` for list preview, not a DB column on `matches`. */
+  last_message?: { content: string | null; message_type: MessageType; sender_id: string; is_read: boolean };
 }
 
 export interface MeetupData {

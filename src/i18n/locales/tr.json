@@ -303,7 +303,9 @@
     "messages": "Mesajlar",
     "noMatches": "Henüz eşleşme yok",
     "noMatchesHint": "Keşfet ekranından kaydırarak eşleşme yap",
-    "startDiscover": "Keşfetmeye Başla"
+    "startDiscover": "Keşfetmeye Başla",
+    "photoMessage": "📷 Fotoğraf",
+    "noMessagesYet": "Henüz mesaj yok"
   },
   "chat": {
     "typingIndicator": "yazıyor...",
@@ -392,9 +394,13 @@
     "personality": "Kişilik",
     "health": "Sağlık",
     "vaccinated": "Aşılanmış",
+    "coreVaccines": "Temel Aşılar",
+    "rabiesVaccine": "Kuduz Aşısı",
     "dewormed": "İç-Dış Parazit",
     "neutered": "Kısırlaştırılmış",
+    "status": "Durum",
     "owner": "Sahibi",
+    "gallery": "Galeri",
     "like": "Beğen",
     "pass": "Geç",
     "superlike": "Süper Beğen"
@@ -567,7 +573,8 @@
     "deleteConfirm": "Bu hikayeyi silmek istiyor musun?",
     "doubleTapLike": "Beğenmek için çift dokun",
     "views": "görüntülenme",
-    "loadError": "Hikayeler yüklenemedi."
+    "loadError": "Hikayeler yüklenemedi.",
+    "follow": "Takip Et"
   },
   "successStories": {
     "title": "Başarı Hikayeleri",
@@ -716,6 +723,7 @@
   },
   "contests": {
     "title": "Güzellik Yarışması",
+    "tabLabel": "Yarışmalar",
     "subtitle": "Evcil hayvanını yarıştır, oy topla ve kazan!",
     "upcoming": "Yaklaşan",
     "submissions": "Katılım Açık",
