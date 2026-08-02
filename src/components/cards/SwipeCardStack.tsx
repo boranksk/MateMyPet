@@ -1,18 +1,16 @@
 import React from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Pet } from '../../types/database';
 import { SwipeCard } from './SwipeCard';
-import { wp } from '../../hooks/useResponsive';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = Math.min(wp(85), 520);
-const CARD_HEIGHT = CARD_WIDTH * 1.35;
 const STACK_VISIBLE = 3;
 const SCALE_STEP = 0.04;
 const OFFSET_STEP = 10;
 
 interface SwipeCardStackProps {
   pets: Pet[];
+  width: number;
+  height: number;
   onSwipeLeft: (pet: Pet) => void;
   onSwipeRight: (pet: Pet) => void;
   onSuperlike: (pet: Pet) => void;
@@ -21,6 +19,8 @@ interface SwipeCardStackProps {
 
 export const SwipeCardStack: React.FC<SwipeCardStackProps> = ({
   pets,
+  width,
+  height,
   onSwipeLeft,
   onSwipeRight,
   onSuperlike,
@@ -29,7 +29,7 @@ export const SwipeCardStack: React.FC<SwipeCardStackProps> = ({
   const visible = pets.slice(0, STACK_VISIBLE);
 
   return (
-    <View style={[styles.container, { width: CARD_WIDTH, height: CARD_HEIGHT }]}>
+    <View style={[styles.container, { width, height }]}>
       {visible
         .slice()
         .reverse()
@@ -50,6 +50,8 @@ export const SwipeCardStack: React.FC<SwipeCardStackProps> = ({
             >
               <SwipeCard
                 pet={pet}
+                width={width}
+                height={height}
                 isTop={isTop}
                 distanceKm={pet.distance_km}
                 onSwipeLeft={() => onSwipeLeft(pet)}

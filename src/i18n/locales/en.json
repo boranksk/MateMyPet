@@ -436,7 +436,9 @@
     "unlimitedSuperlikes": "Unlimited Super Likes",
     "feature_urgent_mode": "Urgent Match Mode: Announce your pet's heat cycle",
     "feature_who_liked_you": "See who liked you and match instantly",
-    "feature_change_location": "Change your location and discover pets in any city"
+    "feature_change_location": "Change your location and discover pets in any city",
+    "petLimit": "Pet Profiles",
+    "feature_pet_limit": "Add up to 15 pet profiles with Premium"
   },
   "whoLikedYou": {
     "title": "Who Liked You",

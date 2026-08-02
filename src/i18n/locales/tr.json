@@ -655,7 +655,9 @@
     "unlimitedSuperlikes": "Sınırsız Süper Beğeni",
     "feature_urgent_mode": "Acil Eşleşme Modu: Hayvanınızın kızgınlık dönemini bildirin",
     "feature_who_liked_you": "Sizi beğenenleri görün ve çiftleşin",
-    "feature_change_location": "Konumunu değiştir ve istediğin şehirdeki hayvanları keşfet"
+    "feature_change_location": "Konumunu değiştir ve istediğin şehirdeki hayvanları keşfet",
+    "petLimit": "Evcil Hayvan Ekleme",
+    "feature_pet_limit": "Premium ile 15 evcil hayvana kadar profil oluştur"
   },
   "whoLikedYou": {
     "title": "Seni Beğenenler",

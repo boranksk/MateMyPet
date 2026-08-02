@@ -33,12 +33,16 @@ import { colors } from '../../theme/colors';
 import { rs, isTablet } from '../../hooks/useResponsive';
 import { radius, shadow } from '../../theme/spacing';
 
+const FREE_PET_LIMIT = 5;
+const PREMIUM_PET_LIMIT = 15;
+
 export const ProfileScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { profile } = useAuthStore();
   const { activePet, myPets, setActivePet, loadMyPets } = usePets();
   const { isPremium, showPaywall } = usePremium();
+  const PET_LIMIT = isPremium ? PREMIUM_PET_LIMIT : FREE_PET_LIMIT;
   const shareCardRef = useRef<View>(null);
   const [urgentPet, setUrgentPet] = useState<Pet | null>(null);
 
@@ -214,12 +218,17 @@ export const ProfileScreen: React.FC = () => {
           </TouchableOpacity>
         )}
 
-        {myPets.length < 3 && (
+        {myPets.length < PET_LIMIT ? (
           <TouchableOpacity style={styles.addPetBtn} onPress={() => navigation.navigate('PetWizard', {})} accessibilityLabel={t('profile.addPet')}>
             <Plus size={20} color={colors.primary} />
             <Text style={styles.addPetText}>{t('profile.addPet')}</Text>
           </TouchableOpacity>
-        )}
+        ) : !isPremium && myPets.length < PREMIUM_PET_LIMIT ? (
+          <TouchableOpacity style={styles.addPetBtn} onPress={() => showPaywall('pet_limit')} accessibilityLabel={t('profile.addPet')}>
+            <Plus size={20} color={colors.primary} />
+            <Text style={styles.addPetText}>{t('profile.addPet')}</Text>
+          </TouchableOpacity>
+        ) : null}
 
         {/* Adoption & Lost Pet */}
         <View style={styles.communityRow}>

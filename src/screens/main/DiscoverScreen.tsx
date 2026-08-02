@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Alert,
   FlatList,
-  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -17,8 +16,6 @@ import {
   Heart,
   Star,
   X,
-  Trophy,
-  ChevronRight,
   Plus,
   Hourglass,
   Ban,
@@ -39,7 +36,7 @@ import { FiltersScreen } from '../shared/FiltersScreen';
 import { colors } from '../../theme/colors';
 import { shadow } from '../../theme/spacing';
 import { PressableScale } from '../../components/common/PressableScale';
-import { rs, wp, isTablet } from '../../hooks/useResponsive';
+import { rs } from '../../hooks/useResponsive';
 import { usePets } from '../../hooks/usePets';
 import { useSwipe } from '../../hooks/useSwipe';
 import { useDailyLimits } from '../../hooks/useDailyLimits';
@@ -48,9 +45,6 @@ import { useLostPets } from '../../hooks/useLostPets';
 import { useUIStore } from '../../store/uiStore';
 
 type DiscoverMode = 'match' | 'adoption' | 'lost';
-
-const CARD_WIDTH = Math.min(wp(85), 520);
-const CARD_HEIGHT = CARD_WIDTH * 1.35;
 
 export const DiscoverScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -63,6 +57,7 @@ export const DiscoverScreen: React.FC = () => {
   const { lostPets, loading: lostLoading, load: loadLost } = useLostPets();
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<DiscoverMode>('match');
+  const [cardAreaSize, setCardAreaSize] = useState<{ width: number; height: number } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -133,43 +128,52 @@ export const DiscoverScreen: React.FC = () => {
       );
     }
     return (
-      <View style={styles.cardArea}>
-        <SwipeCardStack
-          pets={discoverPets}
-          onSwipeLeft={handleSwipeLeft}
-          onSwipeRight={handleSwipeRight}
-          onSuperlike={handleSuperlike}
-          onTap={handleTap}
-        />
-        <View style={styles.actions}>
-          <PressableScale
-            style={[styles.actionBtn, styles.passBtn]}
-            pressedScale={0.88}
-            onPress={() => discoverPets[0] && handleSwipeLeft(discoverPets[0])}
-            accessibilityLabel={t('petDetail.pass')}
-            accessibilityRole="button"
-          >
-            <X size={rs(28)} color={colors.nopeRed} strokeWidth={2.5} />
-          </PressableScale>
-          <PressableScale
-            style={[styles.actionBtn, styles.superBtn]}
-            pressedScale={0.88}
-            onPress={() => discoverPets[0] && handleSuperlike(discoverPets[0])}
-            accessibilityLabel={t('petDetail.superlike')}
-            accessibilityRole="button"
-          >
-            <Star size={rs(22)} color={colors.superlike} fill={colors.superlike} strokeWidth={2} />
-          </PressableScale>
-          <PressableScale
-            style={[styles.actionBtn, styles.likeBtn]}
-            pressedScale={0.88}
-            onPress={() => discoverPets[0] && handleSwipeRight(discoverPets[0])}
-            accessibilityLabel={t('petDetail.like')}
-            accessibilityRole="button"
-          >
-            <Heart size={rs(28)} color={colors.white} fill={colors.white} strokeWidth={2} />
-          </PressableScale>
-        </View>
+      <View
+        style={styles.cardArea}
+        onLayout={(e) => setCardAreaSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+      >
+        {cardAreaSize && (
+          <>
+            <SwipeCardStack
+              pets={discoverPets}
+              width={Math.min(cardAreaSize.width - 24, 560)}
+              height={cardAreaSize.height - 8}
+              onSwipeLeft={handleSwipeLeft}
+              onSwipeRight={handleSwipeRight}
+              onSuperlike={handleSuperlike}
+              onTap={handleTap}
+            />
+            <View style={styles.actions}>
+              <PressableScale
+                style={[styles.actionBtn, styles.passBtn]}
+                pressedScale={0.88}
+                onPress={() => discoverPets[0] && handleSwipeLeft(discoverPets[0])}
+                accessibilityLabel={t('petDetail.pass')}
+                accessibilityRole="button"
+              >
+                <X size={rs(28)} color={colors.nopeRed} strokeWidth={2.5} />
+              </PressableScale>
+              <PressableScale
+                style={[styles.actionBtn, styles.superBtn]}
+                pressedScale={0.88}
+                onPress={() => discoverPets[0] && handleSuperlike(discoverPets[0])}
+                accessibilityLabel={t('petDetail.superlike')}
+                accessibilityRole="button"
+              >
+                <Star size={rs(22)} color={colors.superlike} fill={colors.superlike} strokeWidth={2} />
+              </PressableScale>
+              <PressableScale
+                style={[styles.actionBtn, styles.likeBtn]}
+                pressedScale={0.88}
+                onPress={() => discoverPets[0] && handleSwipeRight(discoverPets[0])}
+                accessibilityLabel={t('petDetail.like')}
+                accessibilityRole="button"
+              >
+                <Heart size={rs(28)} color={colors.white} fill={colors.white} strokeWidth={2} />
+              </PressableScale>
+            </View>
+          </>
+        )}
       </View>
     );
   };
@@ -295,21 +299,6 @@ export const DiscoverScreen: React.FC = () => {
         })}
       </View>
 
-      {/* Success Stories banner */}
-      <TouchableOpacity
-        style={styles.successBanner}
-        onPress={() => navigation.navigate('SuccessStories')}
-        accessibilityLabel={t('successStories.banner')}
-        accessibilityRole="button"
-      >
-        <Trophy size={rs(20)} color={colors.warning} strokeWidth={2} />
-        <View style={styles.successBannerText}>
-          <Text style={styles.successBannerTitle}>{t('successStories.banner')}</Text>
-          <Text style={styles.successBannerSub}>{t('successStories.bannerSub')}</Text>
-        </View>
-        <ChevronRight size={rs(20)} color={colors.textMuted} strokeWidth={2} />
-      </TouchableOpacity>
-
       {renderContent()}
 
       <BottomSheet visible={isFiltersOpen} onClose={() => setFiltersOpen(false)}>
@@ -325,24 +314,19 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: rs(22), fontWeight: '800', color: colors.textPrimary },
   filterBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  successBanner: {
+  cardArea: { flex: 1, alignItems: 'center' },
+  actions: {
+    position: 'absolute',
+    bottom: 24,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
+    gap: 20,
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(255,215,0,0.15)',
-    borderRadius: 12,
-    marginHorizontal: 20,
-    marginBottom: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255,215,0,0.4)',
+    justifyContent: 'center',
+    zIndex: 20,
+    elevation: 20,
   },
-  successBannerText: { flex: 1 },
-  successBannerTitle: { fontSize: rs(13), fontWeight: '700', color: colors.textPrimary },
-  successBannerSub: { fontSize: rs(11), color: colors.textSecondary },
-  cardArea: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
-  actions: { flexDirection: 'row', gap: 20, alignItems: 'center' },
   actionBtn: {
     width: 60,
     height: 60,

@@ -20,18 +20,18 @@ import { CompatibilityBadge } from '../common/CompatibilityBadge';
 import { UrgentBadge } from '../common/UrgentBadge';
 import { colors } from '../../theme/colors';
 import { shadow } from '../../theme/spacing';
-import { rs, wp, isTablet } from '../../hooks/useResponsive';
+import { rs } from '../../hooks/useResponsive';
 import { formatAge } from '../../utils/date';
 import { formatDistance } from '../../utils/distance';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = Math.min(wp(85), 520);
-const CARD_HEIGHT = CARD_WIDTH * 1.35;
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.3;
 const ROTATION_RANGE = 15;
 
 interface SwipeCardProps {
   pet: Pet;
+  width: number;
+  height: number;
   onSwipeLeft: () => void;
   onSwipeRight: () => void;
   onSuperlike: () => void;
@@ -43,6 +43,8 @@ interface SwipeCardProps {
 
 export const SwipeCard: React.FC<SwipeCardProps> = ({
   pet,
+  width,
+  height,
   onSwipeLeft,
   onSwipeRight,
   onSuperlike,
@@ -133,7 +135,7 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
 
   return (
     <GestureDetector gesture={gesture}>
-      <ReAnimated.View style={[styles.card, animatedStyle]}>
+      <ReAnimated.View style={[styles.card, { width, height }, animatedStyle]}>
         {/* Urgent pulsing border overlay */}
         {pet.is_urgent && (
           <Animated.View
@@ -218,8 +220,6 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    width: CARD_WIDTH,
-    height: CARD_HEIGHT,
     borderRadius: 24,
     overflow: 'hidden',
     backgroundColor: colors.card,
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     gap: 8,
     zIndex: 10,
   },
-  info: { position: 'absolute', bottom: 20, left: 16, right: 16 },
+  info: { position: 'absolute', bottom: 104, left: 16, right: 16 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { fontSize: rs(26), fontWeight: '800', color: colors.white },
   age: { fontSize: rs(22), fontWeight: '600' },

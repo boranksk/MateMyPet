@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Modal,
@@ -36,20 +36,18 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   const insets = useSafeAreaInsets();
   const translateY = useSharedValue(SCREEN_HEIGHT);
   const sheetHeight = SCREEN_HEIGHT * (snapPoints[0] ?? 0.6);
+  const [mounted, setMounted] = useState(visible);
 
   useEffect(() => {
     if (visible) {
-      translateY.value = withSpring(0, { damping: 20, stiffness: 200 });
-    } else {
-      translateY.value = withTiming(SCREEN_HEIGHT, { duration: 250 });
+      setMounted(true);
+      translateY.value = withSpring(0, { damping: 30, stiffness: 300, mass: 0.9, overshootClamping: true });
+    } else if (mounted) {
+      translateY.value = withTiming(SCREEN_HEIGHT, { duration: 250 }, () => {
+        runOnJS(setMounted)(false);
+      });
     }
   }, [visible]);
-
-  const dismiss = () => {
-    translateY.value = withTiming(SCREEN_HEIGHT, { duration: 250 }, () => {
-      runOnJS(onClose)();
-    });
-  };
 
   const gesture = Gesture.Pan()
     .onUpdate((e) => {
@@ -57,9 +55,9 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     })
     .onEnd((e) => {
       if (e.translationY > sheetHeight * 0.3) {
-        runOnJS(dismiss)();
+        runOnJS(onClose)();
       } else {
-        translateY.value = withSpring(0, { damping: 20 });
+        translateY.value = withSpring(0, { damping: 30, stiffness: 300, mass: 0.9, overshootClamping: true });
       }
     });
 
@@ -68,8 +66,8 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   }));
 
   return (
-    <Modal transparent visible={visible} animationType="none" onRequestClose={onClose}>
-      <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={dismiss} accessibilityLabel="Kapat">
+    <Modal transparent visible={mounted} animationType="none" onRequestClose={onClose}>
+      <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} accessibilityLabel="Kapat">
         <GestureDetector gesture={gesture}>
           <Animated.View
             style={[styles.sheet, { height: sheetHeight, paddingBottom: insets.bottom }, animatedStyle]}

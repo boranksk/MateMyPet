@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -45,12 +45,22 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 export const RootNavigator: React.FC = () => {
   const { t } = useTranslation();
   const { session, profile, isInitialized } = useAuth();
-
-  if (!isInitialized) return <SplashScreen />;
-  if (profile?.is_banned) return <BannedScreen />;
+  const { myPets, loadMyPets } = usePets();
+  const [petsChecked, setPetsChecked] = useState(false);
 
   const isAuthenticated = !!session;
   const hasProfile = !!profile;
+
+  useEffect(() => {
+    if (isAuthenticated && hasProfile) {
+      setPetsChecked(false);
+      loadMyPets().finally(() => setPetsChecked(true));
+    }
+  }, [isAuthenticated, hasProfile, session?.user?.id]);
+
+  if (!isInitialized) return <SplashScreen />;
+  if (profile?.is_banned) return <BannedScreen />;
+  if (isAuthenticated && hasProfile && !petsChecked) return <SplashScreen />;
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -59,7 +69,7 @@ export const RootNavigator: React.FC = () => {
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />
           <Stack.Screen name="Auth" component={AuthNavigator} />
         </>
-      ) : !hasProfile ? (
+      ) : !hasProfile || myPets.length === 0 ? (
         <Stack.Screen name="PetWizard" component={PetWizardScreen} initialParams={{}} />
       ) : (
         <>

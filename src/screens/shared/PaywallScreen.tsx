@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { Check, X, Crown, Zap, Eye, Filter, Star } from 'lucide-react-native';
+import { Check, X, Crown, Zap, Eye, Filter, Star, PawPrint } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import { Button } from '../../components/common/Button';
 import { colors } from '../../theme/colors';
@@ -24,9 +24,12 @@ interface FeatureItem {
   labelKey: string;
   free: boolean;
   premium: boolean;
+  freeLabel?: string;
+  premiumLabel?: string;
 }
 
 const FEATURES: FeatureItem[] = [
+  { icon: <PawPrint size={16} color={colors.primary} />, labelKey: 'paywall.petLimit', free: true, premium: true, freeLabel: '5', premiumLabel: '15' },
   { icon: <Zap size={16} color={colors.primary} />, labelKey: 'paywall.unlimitedSwipes', free: false, premium: true },
   { icon: <Star size={16} color={colors.superlike} />, labelKey: 'paywall.unlimitedSuperlikes', free: false, premium: true },
   { icon: <Eye size={16} color={colors.secondary} />, labelKey: 'paywall.seeWhoLiked', free: false, premium: true },
@@ -99,12 +102,16 @@ export const PaywallScreen: React.FC = () => {
                   <Text style={styles.compFeatureText} numberOfLines={2}>{t(f.labelKey)}</Text>
                 </View>
                 <View style={styles.compCheck}>
-                  {f.free
+                  {f.freeLabel
+                    ? <Text style={styles.compValueText}>{f.freeLabel}</Text>
+                    : f.free
                     ? <Check size={16} color={colors.success} />
                     : <X size={16} color={colors.textMuted} />}
                 </View>
                 <View style={styles.compCheck}>
-                  <Check size={16} color={colors.success} />
+                  {f.premiumLabel
+                    ? <Text style={[styles.compValueText, styles.compColPremium]}>{f.premiumLabel}</Text>
+                    : <Check size={16} color={colors.success} />}
                 </View>
               </View>
             ))}
@@ -197,6 +204,7 @@ const styles = StyleSheet.create({
   compFeature: { flex: 2, flexDirection: 'row', alignItems: 'center', gap: 8 },
   compFeatureText: { flex: 1, fontSize: rs(12), color: colors.textPrimary },
   compCheck: { width: 64, alignItems: 'center' },
+  compValueText: { fontSize: rs(13), fontWeight: '700', color: colors.textSecondary },
   priceCard: {
     backgroundColor: 'rgba(255,255,255,0.15)',
     borderRadius: radius.lg,
