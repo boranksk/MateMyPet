@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
-import { Home, MapPin } from 'lucide-react-native';
+import { Home, MapPin, ImageOff } from 'lucide-react-native';
 import { AdoptionListing } from '../../types/database';
 import { colors } from '../../theme/colors';
 import { rs } from '../../hooks/useResponsive';
@@ -37,13 +37,17 @@ export const AdoptionCard: React.FC<Props> = ({ listing, onPress, onAdopt }) => 
       accessibilityRole="button"
       activeOpacity={0.92}
     >
-      {listing.photos.length > 0 && (
+      {listing.photos.length > 0 ? (
         <Image
           source={{ uri: listing.photos[0] }}
           style={styles.photo}
           contentFit="cover"
           accessibilityLabel={listing.pet_name}
         />
+      ) : (
+        <View style={[styles.photo, styles.photoPlaceholder]}>
+          <ImageOff size={rs(28)} color={ADOPTION_PRIMARY} strokeWidth={1.5} />
+        </View>
       )}
 
       <View style={styles.typeBadge}>
@@ -88,10 +92,10 @@ export const AdoptionCard: React.FC<Props> = ({ listing, onPress, onAdopt }) => 
         <TouchableOpacity
           style={styles.adoptBtn}
           onPress={onAdopt}
-          accessibilityLabel={t('adoption.adopt')}
+          accessibilityLabel={t('adoption.detailInfo')}
           accessibilityRole="button"
         >
-          <Text style={styles.adoptBtnText}>{t('adoption.adopt')}</Text>
+          <Text style={styles.adoptBtnText}>{t('adoption.detailInfo')}</Text>
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -110,6 +114,7 @@ const styles = StyleSheet.create({
     borderColor: `${ADOPTION_PRIMARY}20`,
   },
   photo: { width: '100%', height: CARD_WIDTH * 0.55 },
+  photoPlaceholder: { backgroundColor: ADOPTION_BG, alignItems: 'center', justifyContent: 'center' },
   typeBadge: {
     position: 'absolute',
     top: 12,

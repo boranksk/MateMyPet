@@ -23,6 +23,7 @@ const buildSystemMessages = (pet: Pet, t: (key: string, opts?: Record<string, un
       message_type: 'text',
       meetup_data: null,
       is_read: true,
+      delivered_at: null,
       created_at: pet.created_at,
     },
   ];
@@ -37,6 +38,7 @@ const buildSystemMessages = (pet: Pet, t: (key: string, opts?: Record<string, un
       message_type: 'text',
       meetup_data: null,
       is_read: true,
+      delivered_at: null,
       created_at: pet.reviewed_at,
     });
   }
@@ -51,6 +53,7 @@ const buildSystemMessages = (pet: Pet, t: (key: string, opts?: Record<string, un
       message_type: 'text',
       meetup_data: null,
       is_read: true,
+      delivered_at: null,
       created_at: pet.reviewed_at,
     });
   }

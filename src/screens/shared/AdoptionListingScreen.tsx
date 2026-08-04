@@ -6,7 +6,6 @@ import {
   FlatList,
   TouchableOpacity,
   Linking,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -54,10 +53,7 @@ export const AdoptionListingScreen: React.FC = () => {
           <AdoptionCard
             listing={item}
             onPress={() => navigation.navigate('AdoptionDetail', { listingId: item.id })}
-            onAdopt={() => Alert.alert(t('adoption.contactTitle'), item.pet_name, [
-              { text: t('common.cancel'), style: 'cancel' },
-              { text: t('adoption.adopt'), style: 'default', onPress: () => {} },
-            ])}
+            onAdopt={() => navigation.navigate('AdoptionDetail', { listingId: item.id })}
           />
         )}
         contentContainerStyle={[styles.list, isTablet && styles.listTablet]}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
@@ -8,9 +8,11 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft, Phone, MapPin, Siren, Banknote } from 'lucide-react-native';
 import { RootStackParamList } from '../../types/app';
 import { LostPet } from '../../types/database';
-import { getLostPetById } from '../../api/lostPets';
+import { getLostPetById, updateLostPetStatus } from '../../api/lostPets';
+import { getOrCreateContactThread } from '../../api/messages';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Button } from '../../components/common/Button';
+import { useAuthStore } from '../../store/authStore';
 import { colors } from '../../theme/colors';
 import { rs, isTablet } from '../../hooks/useResponsive';
 import { radius, shadow } from '../../theme/spacing';
@@ -22,9 +24,13 @@ export const LostPetDetailScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteType>();
   const { lostPetId } = route.params;
+  const { supabaseUser } = useAuthStore();
 
   const [lostPet, setLostPet] = useState<LostPet | null>(null);
   const [loading, setLoading] = useState(true);
+  const [contacting, setContacting] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const isOwner = !!lostPet && lostPet.user_id === supabaseUser?.id;
 
   useEffect(() => {
     getLostPetById(lostPetId).then((data) => {
@@ -32,6 +38,50 @@ export const LostPetDetailScreen: React.FC = () => {
       setLoading(false);
     });
   }, [lostPetId]);
+
+  const handleContact = async () => {
+    if (!lostPet || !supabaseUser) return;
+    if (lostPet.user_id === supabaseUser.id) {
+      Alert.alert(t('common.error'), t('lostPet.cannotContactSelf'));
+      return;
+    }
+    setContacting(true);
+    try {
+      const thread = await getOrCreateContactThread('lost_pet', lostPet.id, lostPet.user_id);
+      navigation.navigate('Chat', { matchId: thread.id, petName: lostPet.pet_name, petPhoto: lostPet.photos[0] ?? '' });
+    } catch (err) {
+      console.error('getOrCreateContactThread(lost_pet) failed:', err);
+      Alert.alert(t('common.error'), t('common.retry'));
+    } finally {
+      setContacting(false);
+    }
+  };
+
+  const handleMarkFound = () => {
+    if (!lostPet) return;
+    Alert.alert(
+      t('lostPet.markFoundTitle'),
+      t('lostPet.markFoundConfirm'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('lostPet.markFound'),
+          onPress: async () => {
+            setUpdatingStatus(true);
+            try {
+              await updateLostPetStatus(lostPet.id, 'found');
+              navigation.goBack();
+            } catch (err) {
+              console.error('updateLostPetStatus failed:', err);
+              Alert.alert(t('common.error'), t('common.retry'));
+            } finally {
+              setUpdatingStatus(false);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   if (loading) return <LoadingSpinner fullscreen />;
   if (!lostPet) {
@@ -101,6 +151,24 @@ export const LostPetDetailScreen: React.FC = () => {
           onPress={() => navigation.navigate('ReportSighting', { lostPetId })}
           style={styles.sightingBtn}
         />
+
+        {isOwner ? (
+          <Button
+            label={t('lostPet.markFound')}
+            onPress={handleMarkFound}
+            loading={updatingStatus}
+            variant="secondary"
+            style={styles.sightingBtn}
+          />
+        ) : (
+          <Button
+            label={t('lostPet.contactOwner')}
+            onPress={handleContact}
+            loading={contacting}
+            variant="secondary"
+            style={styles.sightingBtn}
+          />
+        )}
 
         {lostPet.contact_phone && (
           <TouchableOpacity style={styles.callBtn} onPress={handleCall} accessibilityLabel={t('lostPet.contactOwner')} accessibilityRole="button">

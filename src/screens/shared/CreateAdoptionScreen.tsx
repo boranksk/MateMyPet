@@ -10,7 +10,7 @@ import { ChevronLeft, Camera, X } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { Button } from '../../components/common/Button';
-import { createAdoptionListing, uploadAdoptionPhoto } from '../../api/adoption';
+import { createAdoptionListing, uploadAdoptionPhoto, updateAdoptionListingPhotos } from '../../api/adoption';
 import { useAuthStore } from '../../store/authStore';
 import { colors } from '../../theme/colors';
 import { rs, isTablet } from '../../hooks/useResponsive';
@@ -51,6 +51,10 @@ export const CreateAdoptionScreen: React.FC = () => {
 
   const handleSubmit = async () => {
     if (!profile) return;
+    if (photos.length === 0) {
+      Alert.alert(t('common.error'), t('adoption.photoRequired'));
+      return;
+    }
     setSubmitting(true);
     try {
       const listing = await createAdoptionListing({
@@ -73,7 +77,7 @@ export const CreateAdoptionScreen: React.FC = () => {
         const uploadedUrls = await Promise.all(
           photos.map((uri, i) => uploadAdoptionPhoto(listing.user_id, uri, i))
         );
-        // In a real implementation, update the listing with photo URLs
+        await updateAdoptionListingPhotos(listing.id, uploadedUrls);
       }
 
       navigation.goBack();

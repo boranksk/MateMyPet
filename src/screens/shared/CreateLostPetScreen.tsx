@@ -10,10 +10,19 @@ import { ChevronLeft, Camera, X, Siren } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { Button } from '../../components/common/Button';
-import { createLostPetListing } from '../../api/lostPets';
+import { createLostPetListing, uploadLostPetPhoto, updateLostPetPhotos } from '../../api/lostPets';
 import { colors } from '../../theme/colors';
 import { rs, isTablet } from '../../hooks/useResponsive';
 import { radius, shadow } from '../../theme/spacing';
+
+// Turkish mobile numbers: +90 5 is fixed, the remaining 9 digits are user-editable (XX XXX XX XX).
+const formatPhoneDigits = (digits: string) => {
+  let out = digits.slice(0, 2);
+  if (digits.length > 2) out += ' ' + digits.slice(2, 5);
+  if (digits.length > 5) out += ' ' + digits.slice(5, 7);
+  if (digits.length > 7) out += ' ' + digits.slice(7, 9);
+  return out;
+};
 
 export const CreateLostPetScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -24,13 +33,13 @@ export const CreateLostPetScreen: React.FC = () => {
   const [breed, setBreed] = useState('');
   const [description, setDescription] = useState('');
   const [lastSeenAddress, setLastSeenAddress] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
+  const [phoneDigits, setPhoneDigits] = useState('');
   const [rewardAmount, setRewardAmount] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const SPECIES_OPTIONS = ['Kedi', 'Köpek', 'Kuş', 'Tavşan', 'Diğer'];
-  const canSubmit = petName.trim().length > 0 && species.length > 0 && lastSeenAddress.trim().length > 0 && contactPhone.trim().length > 0;
+  const canSubmit = petName.trim().length > 0 && species.length > 0 && lastSeenAddress.trim().length > 0 && phoneDigits.length === 9;
 
   const pickPhoto = async () => {
     if (photos.length >= 5) return;
@@ -44,22 +53,32 @@ export const CreateLostPetScreen: React.FC = () => {
   };
 
   const handleSubmit = async () => {
+    if (photos.length === 0) {
+      Alert.alert(t('common.error'), t('lostPet.photoRequired'));
+      return;
+    }
     setSubmitting(true);
     try {
-      await createLostPetListing({
+      const listing = await createLostPetListing({
         pet_id: null,
         pet_name: petName.trim(),
         species,
         breed: breed.trim() || null,
         description: description.trim(),
-        photos,
+        photos: [],
         last_seen_lat: null,
         last_seen_lng: null,
         last_seen_date: new Date().toISOString(),
         last_seen_address: lastSeenAddress.trim(),
-        contact_phone: contactPhone.trim(),
+        contact_phone: `+90 5${formatPhoneDigits(phoneDigits)}`,
         reward_amount: rewardAmount ? parseInt(rewardAmount, 10) : null,
       });
+
+      const uploadedUrls = await Promise.all(
+        photos.map((uri, i) => uploadLostPetPhoto(listing.user_id, uri, i))
+      );
+      await updateLostPetPhotos(listing.id, uploadedUrls);
+
       navigation.goBack();
     } catch {
       Alert.alert(t('common.error'), t('common.retry'));
@@ -107,7 +126,18 @@ export const CreateLostPetScreen: React.FC = () => {
           <TextInput style={styles.input} value={lastSeenAddress} onChangeText={setLastSeenAddress} placeholder={t('lostPet.lastSeenHint')} placeholderTextColor={colors.textMuted} accessibilityLabel={t('lostPet.lastSeenAddress')} />
 
           <Text style={styles.label}>{t('lostPet.contactPhone')} *</Text>
-          <TextInput style={styles.input} value={contactPhone} onChangeText={setContactPhone} placeholder="+90 5XX XXX XX XX" placeholderTextColor={colors.textMuted} keyboardType="phone-pad" accessibilityLabel={t('lostPet.contactPhone')} />
+          <View style={styles.phoneRow}>
+            <Text style={styles.phonePrefix}>+90 5</Text>
+            <TextInput
+              style={styles.phoneInput}
+              value={formatPhoneDigits(phoneDigits)}
+              onChangeText={(text) => setPhoneDigits(text.replace(/\D/g, '').slice(0, 9))}
+              placeholder="XX XXX XX XX"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
+              accessibilityLabel={t('lostPet.contactPhone')}
+            />
+          </View>
 
           <Text style={styles.label}>{t('lostPet.reward')}</Text>
           <TextInput style={styles.input} value={rewardAmount} onChangeText={setRewardAmount} placeholder="Örn: 500 (₺)" placeholderTextColor={colors.textMuted} keyboardType="numeric" accessibilityLabel={t('lostPet.reward')} />
@@ -150,6 +180,9 @@ const styles = StyleSheet.create({
   alertBannerText: { fontSize: rs(13), color: '#C62828', fontWeight: '600' },
   label: { fontSize: rs(13), fontWeight: '600', color: colors.textPrimary, marginBottom: -4 },
   input: { backgroundColor: colors.white, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12, fontSize: rs(15), color: colors.textPrimary, ...shadow.soft },
+  phoneRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, paddingLeft: 14, ...shadow.soft },
+  phonePrefix: { fontSize: rs(15), fontWeight: '700', color: colors.textPrimary },
+  phoneInput: { flex: 1, paddingHorizontal: 6, paddingVertical: 12, fontSize: rs(15), color: colors.textPrimary },
   textArea: { height: 100 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, backgroundColor: colors.inputBg, borderWidth: 1.5, borderColor: colors.border },

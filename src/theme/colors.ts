@@ -38,6 +38,7 @@ export const colors = {
 
   senderBubble: '#FF6B6B',
   receiverBubble: '#F3F4F6',
+  readTick: '#4FC3F7',
 
   overlay: 'rgba(0,0,0,0.5)',
   scrim: 'rgba(10,10,20,0.55)',

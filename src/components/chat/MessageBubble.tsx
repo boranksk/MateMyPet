@@ -40,9 +40,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isMine, o
             {formatMessageTime(message.created_at)}
           </Text>
           {isMine && (
-            message.is_read
-              ? <CheckCheck size={12} color="rgba(255,255,255,0.8)" />
-              : <Check size={12} color="rgba(255,255,255,0.6)" />
+            message.is_read ? (
+              <CheckCheck size={12} color={colors.readTick} />
+            ) : message.delivered_at ? (
+              <CheckCheck size={12} color="rgba(255,255,255,0.7)" />
+            ) : (
+              <Check size={12} color="rgba(255,255,255,0.6)" />
+            )
           )}
         </View>
       </View>

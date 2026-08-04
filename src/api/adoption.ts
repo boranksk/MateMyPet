@@ -57,6 +57,15 @@ export const createAdoptionListing = async (input: CreateAdoptionInput): Promise
   return data as AdoptionListing;
 };
 
+export const updateAdoptionListingPhotos = async (id: string, photos: string[]): Promise<void> => {
+  const { error } = await supabase
+    .from('adoption_listings')
+    .update({ photos })
+    .eq('id', id);
+
+  if (error) throw error;
+};
+
 export const updateAdoptionStatus = async (
   id: string,
   status: AdoptionListing['status']

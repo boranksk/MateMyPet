@@ -31,17 +31,16 @@ export const MatchesScreen: React.FC = () => {
   const { activePet, myPets } = usePets();
   const myUserId = useAuthStore((s) => s.supabaseUser?.id);
 
-  const getPreview = (match: Match): { text: string; unread: boolean } => {
+  const getPreview = (match: Match): { text: string; unreadCount: number } => {
     const lastMessage = match.last_message;
-    if (!lastMessage) return { text: t('matches.noMessagesYet'), unread: false };
-    const text =
-      lastMessage.message_type === 'meetup'
+    const text = !lastMessage
+      ? t('matches.noMessagesYet')
+      : lastMessage.message_type === 'meetup'
         ? t('chat.meetupProposal')
         : lastMessage.message_type === 'image'
           ? t('matches.photoMessage')
           : lastMessage.content ?? '';
-    const unread = !lastMessage.is_read && lastMessage.sender_id !== myUserId;
-    return { text, unread };
+    return { text, unreadCount: match.unread_count ?? 0 };
   };
 
   useEffect(() => { loadMatches(); }, []);
@@ -75,25 +74,31 @@ export const MatchesScreen: React.FC = () => {
     );
   };
 
-  const getOtherPet = (match: Match) => {
-    if (!activePet) return match.pet1 ?? match.pet2;
-    return match.pet1_id === activePet.id ? match.pet2 : match.pet1;
+  const getDisplay = (match: Match): { name: string; photo: string | null } | null => {
+    if (match.context === 'match') {
+      const other = !activePet ? (match.pet1 ?? match.pet2) : (match.pet1_id === activePet.id ? match.pet2 : match.pet1);
+      return other ? { name: other.name, photo: other.photos[0] ?? null } : null;
+    }
+    if (match.listing_pet_name) return { name: match.listing_pet_name, photo: match.listing_photo ?? null };
+    const otherUser = match.user1_id === myUserId ? match.user2 : match.user1;
+    return otherUser ? { name: otherUser.display_name ?? otherUser.email, photo: otherUser.avatar_url } : null;
   };
 
   const TWO_MONTHS_AGO = Date.now() - 60 * 24 * 60 * 60 * 1000;
-  const newMatches = matches.filter((m) => !m.last_message_at);
-  const conversations = matches.filter((m) => !!m.last_message_at);
-  const oldMatches = matches.filter(
-    (m) => m.created_at && new Date(m.created_at).getTime() < TWO_MONTHS_AGO
-  );
+  // getMatches already orders by last_message_at desc (nulls last), so filtering into
+  // categories below preserves "most recent message first" within each one.
+  const newMatches = matches.filter((m) => m.context === 'match' && !m.last_message_at);
+  const matchConversations = matches.filter((m) => m.context === 'match' && !!m.last_message_at);
+  const adoptionMatches = matches.filter((m) => m.context === 'adoption');
+  const lostPetMatches = matches.filter((m) => m.context === 'lost_pet');
 
   const openChat = (match: Match) => {
-    const other = getOtherPet(match);
-    if (!other) return;
+    const display = getDisplay(match);
+    if (!display) return;
     navigation.navigate('Chat', {
       matchId: match.id,
-      petName: other.name,
-      petPhoto: other.photos[0] ?? '',
+      petName: display.name,
+      petPhoto: display.photo ?? '',
     });
   };
 
@@ -123,26 +128,30 @@ export const MatchesScreen: React.FC = () => {
   }
 
   const renderConversation = ({ item }: ListRenderItemInfo<Match>) => {
-    const other = getOtherPet(item);
-    if (!other) return null;
-    const isOld = item.created_at && new Date(item.created_at).getTime() < TWO_MONTHS_AGO;
-    const { text: previewText, unread } = getPreview(item);
+    const display = getDisplay(item);
+    if (!display) return null;
+    const isOld = item.context === 'match' && item.created_at && new Date(item.created_at).getTime() < TWO_MONTHS_AGO;
+    const { text: previewText, unreadCount } = getPreview(item);
     return (
       <View>
-        <TouchableOpacity style={styles.convRow} onPress={() => openChat(item)} accessibilityLabel={other.name}>
-          <PetAvatar uri={other.photos[0] ?? null} name={other.name} size={56} />
+        <TouchableOpacity style={styles.convRow} onPress={() => openChat(item)} accessibilityLabel={display.name}>
+          <PetAvatar uri={display.photo} name={display.name} size={56} />
           <View style={styles.convInfo}>
             <View style={styles.convTopRow}>
-              <Text style={styles.convName}>{other.name}</Text>
+              <Text style={styles.convName}>{display.name}</Text>
               {item.last_message_at && (
                 <Text style={styles.convTime}>{formatMessageTime(item.last_message_at)}</Text>
               )}
             </View>
-            <Text style={[styles.convPreview, unread && styles.convPreviewUnread]} numberOfLines={1}>
+            <Text style={[styles.convPreview, unreadCount > 0 && styles.convPreviewUnread]} numberOfLines={1}>
               {previewText}
             </Text>
           </View>
-          {unread && <View style={styles.unreadDot} />}
+          {unreadCount > 0 && (
+            <View style={styles.unreadBadge}>
+              <Text style={styles.unreadBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+            </View>
+          )}
         </TouchableOpacity>
         {isOld && (
           <TouchableOpacity
@@ -169,21 +178,37 @@ export const MatchesScreen: React.FC = () => {
             <Text style={styles.sectionTitle}>{t('matches.newMatches')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.newMatchList}>
               {newMatches.map((m) => {
-                const other = getOtherPet(m);
-                if (!other) return null;
+                const display = getDisplay(m);
+                if (!display) return null;
                 return (
-                  <TouchableOpacity key={m.id} onPress={() => openChat(m)} accessibilityLabel={other.name}>
-                    <PetAvatar uri={other.photos[0] ?? null} name={other.name} size={64} showName />
+                  <TouchableOpacity key={m.id} onPress={() => openChat(m)} accessibilityLabel={display.name}>
+                    <PetAvatar uri={display.photo} name={display.name} size={64} showName />
                   </TouchableOpacity>
                 );
               })}
             </ScrollView>
           </View>
         )}
-        {conversations.length > 0 && (
+        {matchConversations.length > 0 && (
           <View>
-            <Text style={styles.sectionTitle}>{t('matches.messages')}</Text>
-            {conversations.map((item) => (
+            <Text style={styles.sectionTitle}>{t('matches.matchSection')}</Text>
+            {matchConversations.map((item) => (
+              <View key={item.id}>{renderConversation({ item } as ListRenderItemInfo<Match>)}</View>
+            ))}
+          </View>
+        )}
+        {adoptionMatches.length > 0 && (
+          <View>
+            <Text style={styles.sectionTitle}>{t('matches.adoptionSection')}</Text>
+            {adoptionMatches.map((item) => (
+              <View key={item.id}>{renderConversation({ item } as ListRenderItemInfo<Match>)}</View>
+            ))}
+          </View>
+        )}
+        {lostPetMatches.length > 0 && (
+          <View>
+            <Text style={styles.sectionTitle}>{t('matches.lostPetSection')}</Text>
+            {lostPetMatches.map((item) => (
               <View key={item.id}>{renderConversation({ item } as ListRenderItemInfo<Match>)}</View>
             ))}
           </View>
@@ -203,7 +228,8 @@ const styles = StyleSheet.create({
   convRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 14 },
   convTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   convTime: { fontSize: rs(12), color: colors.textMuted },
-  unreadDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
+  unreadBadge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
+  unreadBadgeText: { fontSize: rs(11), fontWeight: '700', color: colors.white },
   systemRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 14 },
   systemAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: `${colors.secondary}20`, alignItems: 'center', justifyContent: 'center' },
   systemAvatarRejected: { backgroundColor: `${colors.danger}20` },

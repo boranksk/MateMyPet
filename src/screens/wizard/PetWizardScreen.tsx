@@ -121,6 +121,10 @@ export const PetWizardScreen: React.FC = () => {
 
   const handleNext = () => {
     if (step === 1 && !validateStep1()) return;
+    if (step === 2 && photos.length === 0) {
+      Alert.alert(t('common.error'), t('wizard.photoRequired'));
+      return;
+    }
     if (step === TOTAL_STEPS) { handleComplete(); return; }
     setStep((s) => s + 1);
   };

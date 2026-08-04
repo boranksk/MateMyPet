@@ -57,6 +57,35 @@ export const createLostPetListing = async (input: CreateLostPetInput): Promise<L
   return data as LostPet;
 };
 
+export const uploadLostPetPhoto = async (
+  userId: string,
+  uri: string,
+  index: number
+): Promise<string> => {
+  const response = await fetch(uri);
+  const blob = await response.blob();
+  const ext = uri.split('.').pop() ?? 'jpg';
+  const path = `lost-pets/${userId}/${Date.now()}_${index}.${ext}`;
+
+  const { error } = await supabase.storage
+    .from('pet-photos')
+    .upload(path, blob, { upsert: true, contentType: `image/${ext}` });
+
+  if (error) throw error;
+
+  const { data } = supabase.storage.from('pet-photos').getPublicUrl(path);
+  return data.publicUrl;
+};
+
+export const updateLostPetPhotos = async (id: string, photos: string[]): Promise<void> => {
+  const { error } = await supabase
+    .from('lost_pets')
+    .update({ photos })
+    .eq('id', id);
+
+  if (error) throw error;
+};
+
 export const updateLostPetStatus = async (
   id: string,
   status: LostPet['status']

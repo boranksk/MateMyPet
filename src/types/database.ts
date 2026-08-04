@@ -123,16 +123,29 @@ export interface Swipe {
   created_at: string;
 }
 
+export type MatchContext = 'match' | 'adoption' | 'lost_pet';
+
 export interface Match {
   id: string;
-  pet1_id: string;
-  pet2_id: string;
+  pet1_id: string | null;
+  pet2_id: string | null;
   created_at: string;
   last_message_at: string | null;
+  context: MatchContext;
+  listing_id: string | null;
+  user1_id: string | null;
+  user2_id: string | null;
   pet1?: Pet;
   pet2?: Pet;
+  user1?: User;
+  user2?: User;
   /** Joined from `messages` for list preview, not a DB column on `matches`. */
   last_message?: { content: string | null; message_type: MessageType; sender_id: string; is_read: boolean };
+  /** Count of unread messages not sent by the current user, not a DB column. */
+  unread_count?: number;
+  /** Joined from `adoption_listings`/`lost_pets` for contact threads (context != 'match'), not a DB column. */
+  listing_pet_name?: string;
+  listing_photo?: string | null;
 }
 
 export interface MeetupData {
@@ -150,6 +163,7 @@ export interface Message {
   message_type: MessageType;
   meetup_data: MeetupData | null;
   is_read: boolean;
+  delivered_at: string | null;
   created_at: string;
 }
 
