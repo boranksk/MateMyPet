@@ -91,7 +91,7 @@ src/
 ├── components/
 │   ├── cards/
 │   │   ├── SwipeCard.tsx, SwipeCardStack.tsx, StampOverlay.tsx
-│   │   ├── AdoptionCard.tsx        # Mavi/mor tema, "Sahiplen" butonu
+│   │   ├── AdoptionCard.tsx        # Mavi/mor tema, "Detaylı Bilgi" butonu (detay ekranına gider)
 │   │   └── LostPetCard.tsx         # Kırmızı alert tema, "Gördüm!" butonu
 │   ├── chat/      # MessageBubble, MeetupCard, TypingIndicator
 │   ├── common/
@@ -159,7 +159,13 @@ supabase/
 ├── migrations/006_pet_moderation.sql        # pets.moderation_status/rejection_reason/reviewed_at
 ├── migrations/007_location_moderation_bans.sql # users.is_admin/lat/lng/is_location_override/is_banned; adoption+lostPet moderasyon
 ├── migrations/008_health_details.sql        # pets.vaccine_karma/vaccine_kuduz/vaccine_losemi/is_dewormed
-└── migrations/009_species_taxonomy.sql      # pets.species CHECK constraint — 23 tür
+├── migrations/009_species_taxonomy.sql      # pets.species CHECK constraint — 23 tür
+├── migrations/010_storage_policies.sql      # storage.objects RLS (bucket'lar Dashboard'dan policy'siz oluşturulmuştu)
+├── migrations/011_remoderate_on_edit.sql    # pet içerik düzenlemesi moderation_status'u pending'e geri alır
+├── migrations/012_contact_threads.sql       # matches: context/listing_id/user1_id/user2_id — match dışı "iletişime geç" thread'leri
+├── migrations/013_secure_message_insert.sql # messages_insert/meetups_insert: gönderenin gerçekten thread katılımcısı olduğu kontrolü
+├── migrations/014_fix_matches_pet1_nullable.sql # 012'nin unuttuğu pet1_id NOT NULL düzeltmesi
+└── migrations/015_message_delivery_status.sql   # messages.delivered_at — Gönderildi/İletildi/Okundu tik durumu
 ```
 
 ## Veritabanı Şeması (Supabase)
@@ -281,6 +287,20 @@ usePremiumStore().setTier('premium'); // 'none' | 'premium' | 'breeder_pro'
 - `AdminUsersScreen` — kullanıcı ban/suspend (`users.is_banned`, `ban_reason`); banlı kullanıcı login'de `BannedScreen`'e yönlenir.
 - Admin-only kolonlar RLS + `SECURITY DEFINER` trigger ile korunur; normal kullanıcı kendi `is_admin`/`is_banned`/`moderation_status` alanını client'tan değiştiremez.
 
+## Mesajlaşma / İletişim Thread'leri Sistemi
+
+`matches` tablosu artık iki tür konuşmayı temsil ediyor (`context` kolonuyla ayrılıyor, migration 012):
+- `context='match'` — klasik swipe eşleşmesi, `pet1_id`/`pet2_id` dolu (eskisi gibi).
+- `context='adoption'` / `'lost_pet'` — swipe olmadan "İletişime Geç" ile açılan thread; `pet1_id`/`pet2_id` NULL, bunun yerine `user1_id`/`user2_id` (iki insan) + `listing_id` (`adoption_listings`/`lost_pets` id'si) dolu.
+
+- `getOrCreateContactThread(context, listingId, otherUserId)` — `src/api/messages.ts`. Aynı ilan+kullanıcı çifti için tekrar thread açmaz (partial unique index, `LEAST/GREATEST(user1_id,user2_id)` ile sırasız normalize edilir).
+- `AdoptionDetailScreen` / `LostPetDetailScreen`: ilan sahibi değilseniz "İletişime Geç" butonu bunu çağırıp `Chat`'e yönlendirir; **ilan sahibiyseniz** buton yerine ilanı `updateAdoptionStatus(id,'adopted')` / `updateLostPetStatus(id,'found')` ile kapatıp listeden kaldıran buton çıkar ("Sahiplenildi"/"Bulundu Olarak İşaretle").
+- `MatchesScreen` ("Mesajlar" sekmesi/tab) `context`'e göre 3 ayrı başlık altında listeler: **Eşleşmeler** (+ swipe'a özel "Yeni Eşleşmeler" carousel'i, sadece bu kategoride), **Sahiplendirme**, **Kayıp İlanları**. Her biri `getMatches`'in zaten `last_message_at DESC` sıraladığı tek listeden context'e göre filtrelenir — ayrıca sıralama yapılmaz.
+- Okunmamış mesaj sayısı: `match.unread_count` (`getMatches` içinde gerçek sayı olarak hesaplanır) — satırda numaralı rozet (`3`, `99+`) olarak gösterilir, eski tek nokta kaldırıldı.
+- Mesaj tik durumu (`MessageBubble`): Gönderildi=tek gri tik, İletildi=çift gri tik, Okundu=çift **mavi** tik (`colors.readTick`). `messages.delivered_at` (migration 015) — push bildirim altyapısı olmadığı için "iletildi" durumu **yaklaşık**: alıcının Mesajlar sekmesini açıp o eşleşmeyi listede görmesiyle işaretlenir (`getMatches` içinde toplu UPDATE), sohbeti gerçekten açmasına gerek yok.
+- **Bilinen sınır:** `useMessages`/`subscribeToMessages` sadece `INSERT` realtime event'i dinliyor, `UPDATE` dinlemiyor. Yani karşı taraf mesajınızı okurken siz o sohbeti açık tutuyorsanız tik anlık mavi olmaz — sohbetten çıkıp tekrar girince günceli görürsünüz (hem `is_read` hem `delivered_at` için geçerli, yeni bir kısıtlama değil).
+- **Güvenlik (migration 013):** `messages_insert`/`meetups_insert` RLS artık göndericinin gerçekten o `match_id`'nin katılımcısı olduğunu da kontrol ediyor — önceden sadece `sender_id = auth.uid()` kontrol ediliyordu, yani `match_id`'yi bilen/tahmin eden herkes başka birinin konuşmasına mesaj enjekte edebiliyordu.
+
 ## Tür/Irk Taksonomisi (`src/data/species.ts`)
 
 Eşleşmenin biyolojik/yasal olarak mümkün olmayan türler arasında asla önerilmemesi için tür+ırk birlikte ele alınır:
@@ -361,8 +381,9 @@ const { isTablet, wp, hp, rs } = useResponsive();
 - **Sosyal:** ShareableProfileCard, SuccessStories, PetStories (TikTok)
 - **Premium:** premiumStore, usePremium, PremiumGate, BlurredCard, WhoLikedYou
 - **Urgent Mode:** UrgentBadge, UrgentModeModal, SwipeCard entegrasyonu
-- **Sahiplendirme:** AdoptionCard, AdoptionListingScreen, AdoptionDetailScreen, CreateAdoptionScreen
-- **Kayıp Hayvan:** LostPetCard, LostPetScreen, LostPetDetailScreen, CreateLostPetScreen, ReportSightingModal
+- **Sahiplendirme:** AdoptionCard (çoklu fotoğraf yükleme gerçekten Storage'a kaydediliyor, "Detaylı Bilgi" butonu), AdoptionListingScreen, AdoptionDetailScreen (fotoğraf galerisi + ok tuşları + nokta göstergesi, "İletişime Geç"/"Sahiplenildi" işaretleme), CreateAdoptionScreen (≥1 fotoğraf zorunlu)
+- **Kayıp Hayvan:** LostPetCard, LostPetScreen, LostPetDetailScreen ("İletişime Geç"/"Bulundu Olarak İşaretle"), CreateLostPetScreen (fotoğraf yükleme Storage'a bağlandı, ≥1 fotoğraf zorunlu, telefon `+90 5XX XXX XX XX` maskesi), ReportSightingModal
+- **Mesajlaşma:** match dışı "İletişime Geç" thread'leri (sahiplendirme/kayıp), MatchesScreen'de kategori bazlı gelen kutusu (Eşleşmeler/Sahiplendirme/Kayıp), okunmamış mesaj sayacı, Gönderildi/İletildi/Okundu tik sistemi — bkz. Mesajlaşma bölümü
 - **Yarışmalar:** ContestCard, EntryCard, VoteButton, Leaderboard, ContestsScreen, ContestDetailScreen, SubmitEntryScreen
 - i18n TR + EN (urgent, premium, paywall, whoLikedYou, adoption, lostPet, contests, legal)
 - **Moderasyon:** pet/sahiplendirme/kayıp ilanı onay-red akışı, ModerationStatusScreen, AdminReviewScreen
@@ -372,7 +393,7 @@ const { isTablet, wp, hp, rs } = useResponsive();
 - **Karakter sistemi:** 15 personality tag, 13 arketip, tür-bağımsız karakter testi soruları
 - **Sağlık:** Granüler aşı checkbox'ları (KARMA/KUDUZ/LÖSEMİ) + iç-dış parazit toggle
 - **Tür/Irk Taksonomisi:** 23 tür (7 birincil + 15 ikincil + diğer), `crossbreedable` ile sert/yumuşak eşleşme kapısı, serbest metin "Diğer" ırk girişi
-- Migrations: 001–009 (çalıştırıldı)
+- Migrations: 001–011 çalıştırıldı; **012–015 kullanıcının Supabase Dashboard → SQL Editor'den manuel çalıştırması gerekiyor** (bu ortamda CLI/service-role yok) — çalıştırılmadıysa "İletişime Geç" ve mesaj tik/okunmamış-sayısı özellikleri `matches.context`/`messages.delivered_at` kolonları eksik olduğu için hata verir
 
 ### Eksik / TODO ⚠️
 | Alan | Durum | Notlar |
@@ -384,9 +405,10 @@ const { isTablet, wp, hp, rs } = useResponsive();
 | Yazma indikatörü | Bileşen var | Supabase Realtime presence'a bağlanmamış |
 | Pet doğrulama | Badge var | Doğrulama süreci yok |
 | Urgent auto-expiry | Manuel | pg_cron veya Edge Function ile otomatik expire yok |
-| AdoptionDetail iletişim | Alert | Gerçek mesajlaşma/telefon akışı yok |
 | `editPetId` ile pet düzenleme | **Bug** | `PetWizardScreen` route param'ı okumuyor; "profili düzenle" her zaman yeni pet/profil oluşturmaya çalışıyor ve `createProfile` aynı user id'yi tekrar insert edip hata fırlatabilir |
 | Kısırlaştırılmış pet uyumluluk puanı | **Açık karar bekliyor** | `compatibility.ts` → `healthScore()` iki taraf da kısırsa +25, biri kısırsa +10 bonus veriyor; bu, üreme amaçlı eşleştirmeyle çelişiyor. Seçenekler: (A) kısır petleri Discover'dan çıkar, (B) bonusu kaldır/sıfırla, (C) olduğu gibi bırak — henüz karar verilmedi |
+| LostPetCard foto/overlap kontrolü | **Kontrol edilmedi** | AdoptionCard'da fotoğrafsız kart + rozet üst üste binme bug'ı düzeltildi (bkz. git log); `LostPetCard.tsx`'in aynı absolute-positioned rozet paternini kullanıp kullanmadığı, aynı bug'ı taşıyıp taşımadığı kontrol edilmedi |
+| Mesaj tik/unread canlı güncelleme | Bilinen sınır | `subscribeToMessages` sadece INSERT dinliyor; sohbet açıkken karşı taraf okuduğunda/mesaj iletildiğinde tik anlık güncellenmez, sohbete tekrar girince günceli görünür |
 
 ## Geliştirme Kuralları
 
@@ -411,6 +433,6 @@ npm run ios        # iOS simülatörde çalıştır
 
 ## Supabase CLI Notları
 
-Yeni migration eklerken: `supabase/migrations/` klasörüne `00N_description.sql` formatında ekle. Sonraki migration numarası **010**. RLS politikalarını her yeni tablo için mutlaka yaz.
+Yeni migration eklerken: `supabase/migrations/` klasörüne `0NN_description.sql` formatında ekle. Sonraki migration numarası **016**. RLS politikalarını her yeni tablo için mutlaka yaz.
 
 Service-role key veya Supabase CLI link'i bu ortamda mevcut değil (yalnızca `EXPO_PUBLIC_SUPABASE_ANON_KEY`). Admin flag set etmek, premium'a geçirmek gibi ayrıcalıklı yazımlar için kullanıcıya ham SQL verilir; kullanıcı bunu Supabase Dashboard → SQL Editor'den kendisi çalıştırır.
